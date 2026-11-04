@@ -1,8 +1,9 @@
-import streamlit as st
+from flask import Flask 
+app = Flask(__name__)
 
-st.set_page_config(page_title="My App", layout="wide")
-st.title("My Streamlit App")
+@app.route('/api/data')
+def get_data():
+    return {'data': 'Hello from Flask!'}
 
-name = st.text_input("Your name")
-if name:
-    st.write(f"Hello, {name}!")
+if __name__ == '__main__':
+    app.run(debug=True)
