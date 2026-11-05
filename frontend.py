@@ -10,9 +10,13 @@ if name:
 
 def main():
     st.title('Streamlit Frontend for Flask API')
-    response = rq.get('http://localhost:5000/api/data')
-    data = response.json()
-    st.write(f"Data from Flask API: {data['data']}")
+    try:
+        response = rq.get('http://localhost:5000/api/data')
+        response.raise_for_status()
+        data = response.json()
+        st.write(f"Data from Flask API: {data['data']}")
+    except ValueError:
+        print('Decoding JSON has failed')
 
 if __name__ == '__main__':
     main()
