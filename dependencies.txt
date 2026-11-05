@@ -35,3 +35,6 @@ typing_extensions==4.16.0
 tzdata==2026.6
 urllib3==2.6.3
 flask>=3.0
+sqlalchemy>=2.0.0
+python-dotenv
+psycopg2-binary
