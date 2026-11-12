@@ -1,5 +1,10 @@
 import streamlit as st
 import requests as rq
+import pandas as pd
+import app 
+
+
+API_URL = "http://127.0.0.1:5000"
 
 st.set_page_config(page_title="CCCare", layout="wide")
 st.title('Table')
