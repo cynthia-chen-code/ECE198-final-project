@@ -1,6 +1,19 @@
 from flask import Flask, request, jsonify
+from flask_sqlalchemy import SQLAlchemy
 
 app = Flask(__name__)
+#app.config["SQLALCHEMY_DATABASE_URI"] = "postgresql+psycopg://postgres:yourpassword@localhost:5432/mydb"
+
+# class User(db.Model):
+#     __tablename__ = "users"
+#     id = db.Column(db.Integer, primary_key=True)
+#     username = db.Column(db.String(80), nullable=False)
+
+# @app.route("/users")
+# def get_users():
+#     # Read all users from PostgreSQL
+#     users = db.session.execute(db.select(User)).scalars().all()
+#     return {"users": [u.username for u in users]}
 
 @app.route('/api/data', methods=['GET'])
 def get_data():
