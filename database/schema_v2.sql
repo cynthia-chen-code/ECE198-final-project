@@ -1,3 +1,4 @@
+DROP TABLE IF EXISTS staff_notes;
 DROP TABLE IF EXISTS suggestions;
 DROP TABLE IF EXISTS resistance;
 DROP TABLE IF EXISTS sessions;
@@ -84,6 +85,16 @@ CREATE TABLE suggestions (
     decided_at      TIMESTAMP,
     target_dose_id  TEXT REFERENCES doses (dose_id),
     proposed_change JSONB
+);
+
+CREATE TABLE staff_notes (
+    note_id SERIAL PRIMARY KEY,
+    participant_id  TEXT NOT NULL REFERENCES participants (participant_id),
+    appt_id        INTEGER REFERENCES appointments (appt_id),
+    author         TEXT NOT NULL,
+    author_role    TEXT,
+    note_date      DATE NOT NULL DEFAULT CURRENT_DATE,
+    note_text      TEXT NOT NULL
 );
 
 
