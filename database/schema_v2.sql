@@ -6,6 +6,20 @@ DROP TABLE IF EXISTS doses;
 DROP TABLE IF EXISTS appointments;
 DROP TABLE IF EXISTS participants;
 
+SELECT rolname FROM pg_roles;
+SELECT datname FROM pg_database;
+
+CREATE ROLE my_admin WITH LOGIN PASSWORD 'mypassword';
+CREATE DATABASE mydb OWNER my_admin;
+
+\du
+\l
+
+-- CREATE TABLE IF NOT EXISTS users (
+--     id SERIAL PRIMARY KEY,
+--     name TEXT NOT NULL,
+-- );
+
 
 CREATE TABLE participants (
     participant_id TEXT PRIMARY KEY, 
