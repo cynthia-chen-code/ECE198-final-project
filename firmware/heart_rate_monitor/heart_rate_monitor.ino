@@ -1,6 +1,7 @@
 #include <Wire.h>
 #include "MAX30105.h"
 #include "heartRate.h"
+//need to include header files later
 
 MAX30105 sensor;
 
@@ -53,3 +54,4 @@ void loop() {
     Serial.println(quality);
   }
 }
+
