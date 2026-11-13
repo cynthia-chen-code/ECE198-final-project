@@ -1,3 +1,4 @@
+DROP TABLE IF EXISTS suggestions;
 DROP TABLE IF EXISTS resistance;
 DROP TABLE IF EXISTS sessions;
 DROP TABLE IF EXISTS doses;
@@ -69,6 +70,20 @@ CREATE TABLE resistance (
     reps_completed INTEGER CHECK (reps_completed >= 0),
     load_kg        NUMERIC CHECK (load_kg >= 0),
     form_ok        INTEGER CHECK (form_ok IN (0, 1))
+);
+
+CREATE TABLE suggestions (
+    suggestion_id   SERIAL PRIMARY KEY,
+    participant_id  TEXT NOT NULL REFERENCES participants (participant_id),
+    rule_name       TEXT,
+    reason          TEXT,
+    suggestion      TEXT,
+    status          TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+    created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    decided_by      TEXT,
+    decided_at      TIMESTAMP,
+    target_dose_id  TEXT REFERENCES doses (dose_id),
+    proposed_change JSONB
 );
 
 
