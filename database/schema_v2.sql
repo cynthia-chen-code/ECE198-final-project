@@ -1,3 +1,4 @@
+DROP TABLE IF EXISTS sessions;
 DROP TABLE IF EXISTS doses;
 DROP TABLE IF EXISTS appointments;
 DROP TABLE IF EXISTS participants;
@@ -37,5 +38,24 @@ CREATE TABLE doses (
     load_kg NUMERIC,
     dose_sets INTEGER,
     reps INTEGER
+);
+
+CREATE TABLE sessions (
+    session_id SERIAL PRIMARY KEY,
+    participant_id TEXT NOT NULL REFERENCES participants (participant_id),
+    session_date DATE NOT NULL,
+    equipment TEXT,
+    minutes_done NUMERIC CHECK (minutes_done >= 0),
+    prescribed_min NUMERIC CHECK (prescribed_min >= 0),
+    avg_hr              NUMERIC,
+    peak_hr             INTEGER,
+    min_in_zone         NUMERIC,
+    min_below_zone      NUMERIC,
+    min_above_zone      NUMERIC,
+    effort              INTEGER CHECK (effort BETWEEN 1 AND 10),
+    pain                INTEGER CHECK (pain BETWEEN 0 AND 10),
+    pain_location       TEXT,
+    participant_request TEXT,
+    UNIQUE (participant_id, session_date)
 );
 
