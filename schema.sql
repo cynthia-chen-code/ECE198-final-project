@@ -1,9 +1,11 @@
-SELECT rolname FROM pg_roles WHERE rolname = 'my_admin';
-SELECT datname FROM pg_database WHERE datname = 'mydb';
+SELECT rolname FROM pg_roles;
+SELECT datname FROM pg_database;
 
 CREATE ROLE my_admin WITH LOGIN PASSWORD 'mypassword';
 CREATE DATABASE mydb OWNER my_admin;
 
+\du
+\l
 
 CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,

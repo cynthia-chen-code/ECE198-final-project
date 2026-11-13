@@ -7,9 +7,9 @@
             "port": 5432,
             "driver": "PostgreSQL",
             "name": "PG Local",
-            "database": "-",
-            "username": "-",
-            "password": "hello",
+            "database": "mydb",
+            "username": "my_admin",
+            "password": "mypassword",
             "connectionTimeout": 30
         }
     ]
