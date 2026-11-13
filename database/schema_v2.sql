@@ -1,3 +1,4 @@
+DROP TABLE IF EXISTS resistance;
 DROP TABLE IF EXISTS sessions;
 DROP TABLE IF EXISTS doses;
 DROP TABLE IF EXISTS appointments;
@@ -58,4 +59,18 @@ CREATE TABLE sessions (
     participant_request TEXT,
     UNIQUE (participant_id, session_date)
 );
+
+CREATE TABLE resistance (
+    resistance_id  SERIAL PRIMARY KEY,
+    session_id     INTEGER NOT NULL REFERENCES sessions (session_id),
+    category       TEXT,
+    exercise       TEXT,
+    set_num        INTEGER CHECK (set_num >= 1),
+    reps_completed INTEGER CHECK (reps_completed >= 0),
+    load_kg        NUMERIC CHECK (load_kg >= 0),
+    form_ok        INTEGER CHECK (form_ok IN (0, 1))
+);
+
+
+
 
