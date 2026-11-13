@@ -1,4 +1,5 @@
 DROP TABLE IF EXISTS participants;
+DROP TABLE IF EXISTS appointments;
 
 CREATE TABLE participants (
     participant_id TEXT PRIMARY KEY, 
@@ -15,5 +16,8 @@ CREATE TABLE appointments (
     participant_id TEXT NOT NULL REFERENCES participants(participant_id),
     appt_datetime TIMESTAMP NOT NULL,
     appt_type TEXT NOT NULL,
-    appt_status TEXT CHECK (appt_status IN ('attended', 'missed', 'cancelled', 'scheduled'))
+    appt_status TEXT NOT NULL CHECK (appt_status IN ('attended', 'missed', 'cancelled', 'scheduled'))
 );
+
+
+
