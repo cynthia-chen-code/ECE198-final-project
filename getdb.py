@@ -1,3 +1,4 @@
+
 class Session(db.Model):
     __tablename__ = "sessions"
     session_id = db.Column(db.Integer, primary_key = True)
