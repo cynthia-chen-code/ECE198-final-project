@@ -2,9 +2,33 @@ import streamlit as st
 import requests as rq
 import pandas as pd
 
-API_URL = "http://127.0.0.1:5000"
+API_URL = "http://127.0.0.1:5001"
 
 st.set_page_config(page_title="CCCare", layout="wide")
+
+import pandas as pd
+import requests
+import streamlit as st
+
+uploaded = st.file_uploader("Import CSV", type=["csv"])
+
+if uploaded is not None:
+    df = pd.read_csv(uploaded)
+    st.write(f"{len(df)} rows found")
+    st.dataframe(df.head(20))  # preview before importing
+
+    if st.button("Import"):
+        uploaded.seek(0)  # reset after pandas read it
+        resp = requests.post(
+            f"{API_URL}/api/import",
+            files={"file": (uploaded.name, uploaded, "text/csv")},
+            # headers=..., cookies=...  <- same auth you use for /api/me
+            timeout=60,
+        )
+        if resp.ok:
+            st.success(f"Imported {resp.json()['imported']} rows")
+        else:
+            st.error(resp.json().get("error", resp.text))
 
 @st.cache_data(ttl=10)
 def load_data():
