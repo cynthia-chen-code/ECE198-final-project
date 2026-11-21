@@ -1,10 +1,9 @@
-from flask import Flask
+import os
 from flask_sqlalchemy import SQLAlchemy
 
-app = Flask(__name__)
+db = SQLAlchemy()  # no app here; app.py attaches it
 
-app.config["SQLALCHEMY_DATABASE_URI"] = "postgresql://my_admin:mypassword@localhost:5432/mydb"
-app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-
-db = SQLAlchemy(app)
-
+DATABASE_URI = os.environ.get(
+    "DATABASE_URL",
+    "postgresql+psycopg://my_admin:mypassword@localhost:5432/mydb",
+)
