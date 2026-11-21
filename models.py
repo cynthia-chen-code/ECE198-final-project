@@ -39,23 +39,47 @@ class Admin(db.Model):
 class Participant(db.Model):
     __tablename__ = "participants"
     __table_args__ = (
-        db.CheckConstraint("age BETWEEN 18 AND 120", name="ck_participants_age"),
+        db.CheckConstraint("date_of_birth <= CURRENT_DATE", name="ck_participants_dob"),
         db.CheckConstraint("resting_hr BETWEEN 30 AND 120", name="ck_participants_resting_hr"),
         db.CheckConstraint("max_hr BETWEEN 80 AND 240", name="ck_participants_max_hr"),
         {"schema": "public"},
     )
 
     participant_id = db.Column(db.Text, primary_key=True)
-    full_name = db.Column(db.Text, nullable=False)
-    age = db.Column(db.Integer)
-    diagnosis = db.Column(db.Text)
+    first_name = db.Column(db.Text, nullable=False)
+    last_name = db.Column(db.Text, nullable=False)
+    date_of_birth = db.Column(db.Date)
+    phone = db.Column(db.Text)
+    email = db.Column(db.Text)
+    street = db.Column(db.Text)
+    city = db.Column(db.Text)
+    province = db.Column(db.Text)
+    postal_code = db.Column(db.Text)
     limitations = db.Column(db.Text)
     resting_hr = db.Column(db.Integer)
     max_hr = db.Column(db.Integer)
     schema_name = db.Column(db.Text, unique=True)
 
+    @property
+    def full_name(self):
+        return f"{self.first_name} {self.last_name}"
+
     def __repr__(self):
         return f"<Participant {self.participant_id} {self.full_name}>"
+
+
+class Staff(db.Model):
+    __tablename__ = "staff"
+    __table_args__ = ({"schema": "public"},)
+
+    staff_id = db.Column(db.Integer, primary_key=True)
+    first_name = db.Column(db.Text, nullable=False)
+    last_name = db.Column(db.Text, nullable=False)
+    role = db.Column(db.Text)
+
+    @property
+    def full_name(self):
+        return f"{self.first_name} {self.last_name}"
 
 
 # The models below live in each patient's own schema (patient_1, patient_2, ...).
@@ -105,7 +129,7 @@ class Dose(db.Model):
     created_date = db.Column(
         db.Date, nullable=False, default=date.today, server_default=db.func.current_date()
     )
-    approved_by = db.Column(db.Text)
+    approved_by_staff_id = db.Column(db.Integer, db.ForeignKey("public.staff.staff_id"))
     duration_min = db.Column(db.Numeric)
     intensity_low_bpm = db.Column(db.Integer)
     intensity_high_bpm = db.Column(db.Integer)
@@ -203,7 +227,7 @@ class Suggestion(db.Model):
     created_at = db.Column(
         db.DateTime, nullable=False, default=datetime.utcnow, server_default=db.func.now()
     )
-    decided_by = db.Column(db.Text)
+    decided_by_staff_id = db.Column(db.Integer, db.ForeignKey("public.staff.staff_id"))
     decided_at = db.Column(db.DateTime)
     target_dose_id = db.Column(db.Text, db.ForeignKey("doses.dose_id"))
     proposed_change = db.Column(JSONB)
@@ -228,7 +252,9 @@ class StaffNote(db.Model):
         server_default=FetchedValue(),
     )
     appt_id = db.Column(db.Integer, db.ForeignKey("appointments.appt_id"))
-    author = db.Column(db.Text, nullable=False)
+    author_staff_id = db.Column(
+        db.Integer, db.ForeignKey("public.staff.staff_id"), nullable=False
+    )
     author_role = db.Column(db.Text)
     note_date = db.Column(
         db.Date, nullable=False, default=date.today, server_default=db.func.current_date()
@@ -236,6 +262,89 @@ class StaffNote(db.Model):
     note_text = db.Column(db.Text, nullable=False)
 
     appointment = db.relationship("Appointment", back_populates="staff_notes")
+
+
+class EmergencyContact(db.Model):
+    __tablename__ = "emergency_contacts"
+
+    contact_id = db.Column(db.Integer, primary_key=True)
+    participant_id = db.Column(
+        db.Text,
+        db.ForeignKey("public.participants.participant_id"),
+        nullable=False,
+        server_default=FetchedValue(),
+    )
+    name = db.Column(db.Text, nullable=False)
+    relationship_to_patient = db.Column("relationship", db.Text)
+    phone = db.Column(db.Text, nullable=False)
+
+
+class Condition(db.Model):
+    __tablename__ = "conditions"
+
+    condition_id = db.Column(db.Integer, primary_key=True)
+    participant_id = db.Column(
+        db.Text,
+        db.ForeignKey("public.participants.participant_id"),
+        nullable=False,
+        server_default=FetchedValue(),
+    )
+    condition_name = db.Column(db.Text, nullable=False)
+    date_diagnosed = db.Column(db.Date)
+    status = db.Column(db.Text, nullable=False, default="active", server_default="active")
+    notes = db.Column(db.Text)
+
+
+class Medication(db.Model):
+    __tablename__ = "medications"
+
+    medication_id = db.Column(db.Integer, primary_key=True)
+    participant_id = db.Column(
+        db.Text,
+        db.ForeignKey("public.participants.participant_id"),
+        nullable=False,
+        server_default=FetchedValue(),
+    )
+    medication_name = db.Column(db.Text, nullable=False)
+    dose = db.Column(db.Text)
+    start_date = db.Column(db.Date)
+    affects_heart_rate = db.Column(
+        db.Boolean, nullable=False, default=False, server_default=db.false()
+    )
+
+
+class Referral(db.Model):
+    __tablename__ = "referrals"
+
+    referral_id = db.Column(db.Integer, primary_key=True)
+    participant_id = db.Column(
+        db.Text,
+        db.ForeignKey("public.participants.participant_id"),
+        nullable=False,
+        server_default=FetchedValue(),
+    )
+    referring_doctor = db.Column(db.Text)
+    referral_date = db.Column(db.Date)
+    reason = db.Column(db.Text)
+
+
+class Assessment(db.Model):
+    __tablename__ = "assessments"
+
+    assessment_id = db.Column(db.Integer, primary_key=True)
+    participant_id = db.Column(
+        db.Text,
+        db.ForeignKey("public.participants.participant_id"),
+        nullable=False,
+        server_default=FetchedValue(),
+    )
+    appt_id = db.Column(db.Integer, db.ForeignKey("appointments.appt_id"))
+    assessment_date = db.Column(db.Date, nullable=False)
+    systolic_bp = db.Column(db.Integer)
+    diastolic_bp = db.Column(db.Integer)
+    height_cm = db.Column(db.Numeric)
+    weight_kg = db.Column(db.Numeric)
+    walk_test_m = db.Column(db.Numeric)
 
 
 @contextmanager
@@ -272,12 +381,18 @@ def set_admin(username, email, password):
     return admin
 
 
-def create_patient(participant_id, full_name, age=None, diagnosis=None,
-                   limitations=None, resting_hr=None, max_hr=None):
+def create_patient(participant_id, first_name, last_name, date_of_birth=None,
+                   phone=None, email=None, street=None, city=None, province=None,
+                   postal_code=None, limitations=None, resting_hr=None, max_hr=None):
+    """Creates the participant row AND that patient's own schema and tables.
+    Diagnosis is no longer stored here: add rows to the patient's conditions table."""
     schema = db.session.execute(
-        text("SELECT public.create_patient(:pid, :name, :age, :dx, :lim, :rhr, :mhr)"),
-        {"pid": participant_id, "name": full_name, "age": age, "dx": diagnosis,
-         "lim": limitations, "rhr": resting_hr, "mhr": max_hr},
+        text("SELECT public.create_patient(:pid, :fn, :ln, :dob, :phone, :email, "
+             ":street, :city, :prov, :postal, :lim, :rhr, :mhr)"),
+        {"pid": participant_id, "fn": first_name, "ln": last_name, "dob": date_of_birth,
+         "phone": phone, "email": email, "street": street, "city": city,
+         "prov": province, "postal": postal_code, "lim": limitations,
+         "rhr": resting_hr, "mhr": max_hr},
     ).scalar()
     db.session.commit()
     return schema
@@ -289,7 +404,7 @@ def drop_patient(participant_id):
 
 
 def list_patients():
-    return Participant.query.order_by(Participant.full_name).all()
+    return Participant.query.order_by(Participant.last_name, Participant.first_name).all()
 
 
 def active_doses():
@@ -319,19 +434,19 @@ def pending_suggestions():
     return Suggestion.query.filter_by(status="pending").order_by(Suggestion.created_at).all()
 
 
-def approve_suggestion(suggestion_id, staff_name):
+def approve_suggestion(suggestion_id, staff_id):
     s = db.session.get(Suggestion, suggestion_id)
     if s is None:
         raise ValueError(f"Suggestion {suggestion_id} not found")
     s.status = "approved"
-    s.decided_by = staff_name
+    s.decided_by_staff_id = staff_id
     s.decided_at = datetime.utcnow()
     db.session.commit()
     return s
 
 
-def add_staff_note(author, note_text, author_role=None, appt_id=None):
-    note = StaffNote(author=author, author_role=author_role,
+def add_staff_note(author_staff_id, note_text, author_role=None, appt_id=None):
+    note = StaffNote(author_staff_id=author_staff_id, author_role=author_role,
                      note_text=note_text, appt_id=appt_id)
     db.session.add(note)
     db.session.commit()
