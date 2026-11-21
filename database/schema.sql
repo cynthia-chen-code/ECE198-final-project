@@ -8,13 +8,26 @@ CREATE TABLE IF NOT EXISTS public.admin (
 
 CREATE TABLE IF NOT EXISTS public.participants (
     participant_id TEXT PRIMARY KEY,
-    full_name TEXT NOT NULL,
-    age INTEGER CHECK (age BETWEEN 18 AND 120),
-    diagnosis TEXT,
+    first_name TEXT NOT NULL,
+    last_name TEXT NOT NULL,
+    date_of_birth DATE CHECK (date_of_birth <= CURRENT_DATE),
+    phone TEXT,
+    email TEXT,
+    street TEXT,
+    city TEXT,
+    province TEXT,
+    postal_code TEXT,
     limitations TEXT,
     resting_hr INTEGER CHECK (resting_hr BETWEEN 30 AND 120),
     max_hr INTEGER CHECK (max_hr BETWEEN 80 AND 240),
     schema_name TEXT UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS public.staff (
+    staff_id SERIAL PRIMARY KEY,
+    first_name TEXT NOT NULL,
+    last_name TEXT NOT NULL,
+    role TEXT
 );
 
 CREATE SEQUENCE IF NOT EXISTS public.patient_schema_seq;
@@ -56,7 +69,7 @@ BEGIN
             dose_version INTEGER NOT NULL DEFAULT 1,
             dose_status TEXT NOT NULL CHECK (dose_status IN ('active', 'superseded')),
             created_date DATE NOT NULL DEFAULT CURRENT_DATE,
-            approved_by TEXT,
+            approved_by_staff_id INTEGER REFERENCES public.staff (staff_id),
             duration_min NUMERIC CHECK (duration_min > 0),
             intensity_low_bpm INTEGER CHECK (intensity_low_bpm > 0),
             intensity_high_bpm INTEGER CHECK (intensity_high_bpm > 0),
@@ -114,7 +127,7 @@ BEGIN
             status TEXT NOT NULL DEFAULT 'pending'
                 CHECK (status IN ('pending', 'approved', 'rejected')),
             created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            decided_by TEXT,
+            decided_by_staff_id INTEGER REFERENCES public.staff (staff_id),
             decided_at TIMESTAMP,
             target_dose_id TEXT REFERENCES doses (dose_id),
             proposed_change JSONB
@@ -128,10 +141,79 @@ BEGIN
                 REFERENCES public.participants (participant_id)
                 CHECK (participant_id = %1$L),
             appt_id INTEGER REFERENCES appointments (appt_id),
-            author TEXT NOT NULL,
+            author_staff_id INTEGER NOT NULL REFERENCES public.staff (staff_id),
             author_role TEXT,
             note_date DATE NOT NULL DEFAULT CURRENT_DATE,
             note_text TEXT NOT NULL
+        )
+    $ddl$, p_participant_id);
+
+    EXECUTE format($ddl$
+        CREATE TABLE emergency_contacts (
+            contact_id SERIAL PRIMARY KEY,
+            participant_id TEXT NOT NULL DEFAULT %1$L
+                REFERENCES public.participants (participant_id)
+                CHECK (participant_id = %1$L),
+            name TEXT NOT NULL,
+            relationship TEXT,
+            phone TEXT NOT NULL
+        )
+    $ddl$, p_participant_id);
+
+    EXECUTE format($ddl$
+        CREATE TABLE conditions (
+            condition_id SERIAL PRIMARY KEY,
+            participant_id TEXT NOT NULL DEFAULT %1$L
+                REFERENCES public.participants (participant_id)
+                CHECK (participant_id = %1$L),
+            condition_name TEXT NOT NULL,
+            date_diagnosed DATE,
+            status TEXT NOT NULL DEFAULT 'active'
+                CHECK (status IN ('active', 'resolved')),
+            notes TEXT
+        )
+    $ddl$, p_participant_id);
+
+    EXECUTE format($ddl$
+        CREATE TABLE medications (
+            medication_id SERIAL PRIMARY KEY,
+            participant_id TEXT NOT NULL DEFAULT %1$L
+                REFERENCES public.participants (participant_id)
+                CHECK (participant_id = %1$L),
+            medication_name TEXT NOT NULL,
+            dose TEXT,
+            start_date DATE,
+            affects_heart_rate BOOLEAN NOT NULL DEFAULT FALSE
+        )
+    $ddl$, p_participant_id);
+
+    EXECUTE format($ddl$
+        CREATE TABLE referrals (
+            referral_id SERIAL PRIMARY KEY,
+            participant_id TEXT NOT NULL DEFAULT %1$L
+                REFERENCES public.participants (participant_id)
+                CHECK (participant_id = %1$L),
+            referring_doctor TEXT,
+            referral_date DATE,
+            reason TEXT
+        )
+    $ddl$, p_participant_id);
+
+
+    EXECUTE format($ddl$
+        CREATE TABLE assessments (
+            assessment_id SERIAL PRIMARY KEY,
+            participant_id TEXT NOT NULL DEFAULT %1$L
+                REFERENCES public.participants (participant_id)
+                CHECK (participant_id = %1$L),
+            appt_id INTEGER REFERENCES appointments (appt_id),
+            assessment_date DATE NOT NULL,
+            systolic_bp INTEGER CHECK (systolic_bp > 0),
+            diastolic_bp INTEGER CHECK (diastolic_bp > 0),
+            height_cm NUMERIC CHECK (height_cm > 0),
+            weight_kg NUMERIC CHECK (weight_kg > 0),
+            walk_test_m NUMERIC CHECK (walk_test_m >= 0),
+            CHECK (systolic_bp > diastolic_bp)
         )
     $ddl$, p_participant_id);
 
@@ -139,11 +221,19 @@ BEGIN
 END;
 $fn$;
 
+DROP FUNCTION IF EXISTS public.create_patient(TEXT, TEXT, INTEGER, TEXT, TEXT, INTEGER, INTEGER);
+
 CREATE OR REPLACE FUNCTION public.create_patient(
     p_participant_id TEXT,
-    p_full_name TEXT,
-    p_age INTEGER DEFAULT NULL,
-    p_diagnosis TEXT DEFAULT NULL,
+    p_first_name TEXT,
+    p_last_name TEXT,
+    p_date_of_birth DATE DEFAULT NULL,
+    p_phone TEXT DEFAULT NULL,
+    p_email TEXT DEFAULT NULL,
+    p_street TEXT DEFAULT NULL,
+    p_city TEXT DEFAULT NULL,
+    p_province TEXT DEFAULT NULL,
+    p_postal_code TEXT DEFAULT NULL,
     p_limitations TEXT DEFAULT NULL,
     p_resting_hr INTEGER DEFAULT NULL,
     p_max_hr INTEGER DEFAULT NULL
@@ -155,10 +245,12 @@ DECLARE
     new_schema TEXT := 'patient_' || nextval('public.patient_schema_seq');
 BEGIN
     INSERT INTO public.participants
-        (participant_id, full_name, age, diagnosis, limitations,
+        (participant_id, first_name, last_name, date_of_birth, phone, email,
+         street, city, province, postal_code, limitations,
          resting_hr, max_hr, schema_name)
     VALUES
-        (p_participant_id, p_full_name, p_age, p_diagnosis, p_limitations,
+        (p_participant_id, p_first_name, p_last_name, p_date_of_birth, p_phone, p_email,
+         p_street, p_city, p_province, p_postal_code, p_limitations,
          p_resting_hr, p_max_hr, new_schema);
 
     PERFORM public.create_patient_tables(new_schema, p_participant_id);
