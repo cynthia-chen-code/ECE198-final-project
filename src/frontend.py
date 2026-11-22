@@ -1,9 +1,15 @@
+import os
 from datetime import date
 import pandas as pd
 import requests as rq
 import streamlit as st
 
 API_URL = "http://127.0.0.1:5001"
+EQUIPMENT = ["treadmill", "recumbent bike", "elliptical"]
+CATALOG_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "reference", "exercise_catalog.csv")
+catalog = pd.read_csv(CATALOG_PATH)
+CATEGORIES = list(dict.fromkeys(catalog["category"]))
+EXERCISES = sorted(catalog["exercise"])
 
 st.set_page_config(page_title="CCCare", layout="wide")
 
@@ -129,7 +135,7 @@ with tab_add:
                 format_func=lambda i: f"{by_id_add[i]['full_name']} ({i})")
             c1, c2, c3 = st.columns(3)
             session_date = c1.date_input("Session date", max_value=date.today())
-            equipment = c2.text_input("Equipment (e.g. NuStep)")
+            equipment = c2.selectbox("Equipment", EQUIPMENT)
             minutes_done = c3.number_input("Minutes done", min_value=0.0, step=1.0)
 
             c1, c2, c3 = st.columns(3)
@@ -157,8 +163,11 @@ with tab_add:
                               "load_kg": pd.Series(dtype="float"),
                               "form_ok": pd.Series(dtype="Int64")}),
                 num_rows="dynamic", hide_index=True, width="stretch",
-                column_config={"form_ok": st.column_config.SelectboxColumn(
-                    "form_ok (1 = good, 0 = poor)", options=[0, 1])},
+                column_config={
+                    "category": st.column_config.SelectboxColumn("category", options=CATEGORIES),
+                    "exercise": st.column_config.SelectboxColumn("exercise", options=EXERCISES),
+                    "form_ok": st.column_config.SelectboxColumn(
+                        "form_ok (1 = good, 0 = poor)", options=[0, 1])},
                 key="sets_editor")
             submitted = st.form_submit_button("Save session")
 
@@ -182,6 +191,11 @@ with tab_add:
                      for k, v in row.items()}
                     for row in sets_df.to_dict("records")
                     if row.get("exercise")]
+            valid = set(zip(catalog["category"], catalog["exercise"]))
+            bad = [s for s in sets if (s["category"], s["exercise"]) not in valid]
+            if bad:
+                st.error(f"{bad[0]['exercise']} doesn't belong to category {bad[0]['category']}. Check the table.")
+                st.stop()
             r = rq.post(f"{API_URL}/api/participants/{pid_add}/sessions",
                         json={"session": session, "sets": sets}, timeout=30)
             if r.ok:
