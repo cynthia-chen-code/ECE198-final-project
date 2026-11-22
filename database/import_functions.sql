@@ -251,3 +251,63 @@ EXCEPTION
         RETURN 'error: ' || SQLERRM;
 END;
 $fn$;
+
+-- =====================================================================
+-- Appointments, for the app's Appointments tab.
+--
+--     SELECT public.list_appointments('P001');          -- newest first, as JSON
+--     SELECT public.set_appointment_status('P001', 43, 'attended');
+--
+-- New appointments are scheduled with import_row('appointments', ...).
+-- set_appointment_status returns 'updated' or 'error: <clear message>'.
+-- =====================================================================
+CREATE OR REPLACE FUNCTION public.list_appointments(p_participant_id TEXT, p_limit INTEGER DEFAULT 40)
+RETURNS JSONB
+LANGUAGE plpgsql
+AS $fn$
+DECLARE
+    sch TEXT;
+    res JSONB;
+BEGIN
+    SELECT schema_name INTO sch FROM public.participants WHERE participant_id = p_participant_id;
+    IF sch IS NULL THEN
+        RETURN NULL;
+    END IF;
+    EXECUTE format('SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY t.appt_datetime DESC), ''[]''::jsonb)
+                    FROM (SELECT appt_id, to_char(appt_datetime, ''YYYY-MM-DD HH24:MI'') AS "when",
+                                 appt_datetime, appt_type, appt_status
+                          FROM %I.appointments ORDER BY appt_datetime DESC LIMIT $1) t', sch)
+        INTO res USING p_limit;
+    RETURN res;
+END;
+$fn$;
+
+
+CREATE OR REPLACE FUNCTION public.set_appointment_status(
+    p_participant_id TEXT, p_appt_id INTEGER, p_status TEXT)
+RETURNS TEXT
+LANGUAGE plpgsql
+AS $fn$
+DECLARE
+    sch TEXT;
+    n   INTEGER;
+BEGIN
+    SELECT schema_name INTO sch FROM public.participants WHERE participant_id = p_participant_id;
+    IF sch IS NULL THEN
+        RETURN 'error: participant ' || coalesce(p_participant_id, '') || ' does not exist';
+    END IF;
+    IF p_status IS NULL OR p_status NOT IN ('attended', 'missed', 'cancelled', 'scheduled') THEN
+        RETURN 'error: status must be attended, missed, cancelled or scheduled';
+    END IF;
+    EXECUTE format('UPDATE %I.appointments SET appt_status = $1 WHERE appt_id = $2', sch)
+        USING p_status, p_appt_id;
+    GET DIAGNOSTICS n = ROW_COUNT;
+    IF n = 0 THEN
+        RETURN 'error: ' || p_participant_id || ' has no appointment number ' || coalesce(p_appt_id::TEXT, '(none)');
+    END IF;
+    RETURN 'updated';
+EXCEPTION
+    WHEN OTHERS THEN
+        RETURN 'error: ' || SQLERRM;
+END;
+$fn$;
