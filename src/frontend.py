@@ -26,9 +26,16 @@ except rq.exceptions.RequestException as e:
     st.error(f"Could not reach the Flask API: {e}")
     st.stop()
 
+try:
+    staff = api_get("/api/staff", active=1)["data"]
+except rq.exceptions.RequestException:
+    staff = []
+STAFF_LABEL = {s["staff_id"]: f"{s['name']} ({s['role'] or 'staff'})" for s in staff}
+
 st.title("CCCare")
-tab_people, tab_sugg, tab_add, tab_new, tab_appt, tab_import = st.tabs(
-    ["Participants", "Suggestions", "Add session", "Add participant", "Appointments", "Import CSV"])
+tab_people, tab_sugg, tab_add, tab_new, tab_appt, tab_doses, tab_staff, tab_import = st.tabs(
+    ["Participants", "Suggestions", "Add session", "Add participant", "Appointments", "Doses", "Staff",
+     "Import CSV"])
 # ---------------------------------------------------------------- Participants
 with tab_people:
     if not participants:
@@ -110,6 +117,12 @@ with tab_sugg:
     if not pending:
         st.info("No pending suggestions.")
 
+    if "sugg_msg" in st.session_state:
+        st.success(st.session_state.pop("sugg_msg"))
+    decider = st.selectbox(
+        "Deciding as", list(STAFF_LABEL) or [None], key="decider",
+        format_func=lambda i: STAFF_LABEL.get(i, "(add a staff member first)"))
+
     for s in pending:
         with st.container(border=True):
             st.markdown(f"**{s['participant_id']} · {s['rule_name']}**")
@@ -123,11 +136,16 @@ with tab_sugg:
                     d = rq.post(
                         f"{API_URL}/api/suggestions/{s['participant_id']}"
                         f"/{s['suggestion_id']}/decision",
-                        json={"decision": decision}, timeout=10)
+                        json={"decision": decision, "staff_id": decider}, timeout=10)
                     if d.ok:
+                        st.session_state["sugg_msg"] = (
+                            f"{s['participant_id']} · {s['rule_name']}: {d.json().get('result', decision)}")
                         st.rerun()
                     else:
-                        st.error(f"Failed: {d.status_code}")
+                        try:
+                            st.error(d.json().get("error", f"Failed: {d.status_code}"))
+                        except ValueError:
+                            st.error(f"Failed: HTTP {d.status_code}")
 
 # ------------------------------------------------------------------ Add session
 with tab_add:
@@ -335,7 +353,159 @@ with tab_appt:
                         st.error(f"Save failed: HTTP {r.status_code} - {r.text[:300]}")
         else:
             st.caption("No appointments yet.")
-                           
+
+
+# ---------------------------------------------------------------------- Doses
+with tab_doses:
+    by_id_d = {p["participant_id"]: p for p in participants}
+    if not by_id_d:
+        st.info("No participants yet.")
+    else:
+        pid_d = st.selectbox(
+            "Participant", list(by_id_d), key="dose_pid",
+            format_func=lambda i: f"{by_id_d[i]['full_name']} ({i})")
+
+        if "dose_msg" in st.session_state:
+            st.success(st.session_state.pop("dose_msg"))
+
+        try:
+            doses = api_get(f"/api/participants/{pid_d}/doses")["data"]
+        except rq.exceptions.RequestException as e:
+            st.error(f"Could not load doses: {e}")
+            doses = []
+
+        st.markdown("**Current prescription**")
+        if doses:
+            st.dataframe(
+                pd.DataFrame(doses)[["doses_type", "category", "exercise", "load_kg", "dose_sets", "reps",
+                                     "duration_min", "intensity_low_bpm", "intensity_high_bpm",
+                                     "dose_version", "created_date", "approved_by"]],
+                hide_index=True, width="stretch")
+        else:
+            st.caption("No active doses.")
+
+        if not staff:
+            st.warning("Add a staff member first (Staff tab): every prescription change records who approved it.")
+        else:
+            def post_dose(payload):
+                r = rq.post(f"{API_URL}/api/participants/{pid_d}/doses", json=payload, timeout=30)
+                if r.ok:
+                    st.session_state["dose_msg"] = f"Saved: {r.json().get('result', 'ok')}."
+                    st.rerun()
+                try:
+                    st.error(r.json().get("error", f"Save failed: {r.status_code}"))
+                except ValueError:
+                    st.error(f"Save failed: HTTP {r.status_code} - {r.text[:300]}")
+
+            if doses:
+                st.markdown("**Change a dose** (the old version is kept in the history)")
+                picked = st.selectbox(
+                    "Dose", [d["dose_id"] for d in doses], key="dose_pick",
+                    format_func=lambda i: next(
+                        f"{d['doses_type']}: {d['exercise']} (version {d['dose_version']})"
+                        for d in doses if d["dose_id"] == i))
+                cur = next(d for d in doses if d["dose_id"] == picked)
+                with st.form("edit_dose_form"):
+                    new = {}
+                    c1, c2, c3 = st.columns(3)
+                    if cur["doses_type"] == "aerobic":
+                        new["duration_min"] = c1.number_input(
+                            "Minutes", min_value=0.0, step=1.0, value=float(cur["duration_min"] or 0), key=f"dur_{picked}")
+                        new["intensity_low_bpm"] = c2.number_input(
+                            "Low heart rate", min_value=0, step=1, value=int(cur["intensity_low_bpm"] or 0), key=f"lo_{picked}")
+                        new["intensity_high_bpm"] = c3.number_input(
+                            "High heart rate", min_value=0, step=1, value=int(cur["intensity_high_bpm"] or 0), key=f"hi_{picked}")
+                    else:
+                        new["dose_sets"] = c1.number_input(
+                            "Sets", min_value=0, max_value=5, step=1, value=int(cur["dose_sets"] or 0), key=f"sets_{picked}")
+                        new["reps"] = c2.number_input(
+                            "Reps", min_value=0, max_value=30, step=1, value=int(cur["reps"] or 0), key=f"reps_{picked}")
+                        if cur["doses_type"] == "resistance":
+                            new["load_kg"] = c3.number_input(
+                                "Load (kg, 0 = bodyweight)", min_value=0.0, step=0.5,
+                                value=float(cur["load_kg"] or 0), key=f"load_{picked}")
+                    approver = st.selectbox("Approved by", list(STAFF_LABEL),
+                                            format_func=STAFF_LABEL.get, key=f"appr_{picked}")
+                    save_clicked = st.form_submit_button("Save new version")
+                if save_clicked:
+                    payload = {k: (v or None) for k, v in new.items()}     # 0 means "none"
+                    payload.update({"doses_type": cur["doses_type"], "category": cur["category"],
+                                    "exercise": cur["exercise"], "approved_by_staff_id": approver})
+                    post_dose(payload)
+
+            st.markdown("**Add a new exercise to the program**")
+            cat_new = st.selectbox("Category", CATEGORIES, key="new_dose_cat")
+            ex_new = st.selectbox(
+                "Exercise", sorted(catalog.loc[catalog["category"] == cat_new, "exercise"]), key="new_dose_ex")
+            c1, c2, c3 = st.columns(3)
+            sets_new = c1.number_input("Sets", min_value=1, max_value=2, value=2, key="new_dose_sets")
+            reps_new = c2.number_input("Reps", min_value=1, max_value=20, value=10, key="new_dose_reps")
+            load_new = c3.number_input("Load (kg, 0 = bodyweight)", min_value=0.0, step=0.5, key="new_dose_load")
+            approver_new = st.selectbox("Approved by", list(STAFF_LABEL), format_func=STAFF_LABEL.get,
+                                        key="new_dose_appr")
+            if st.button("Add exercise", key="new_dose_btn"):
+                kind = {"Mobility": "mobility", "Stretches": "stretches"}.get(cat_new, "resistance")
+                post_dose({"doses_type": kind, "category": cat_new, "exercise": ex_new,
+                           "dose_sets": int(sets_new), "reps": int(reps_new),
+                           "load_kg": (float(load_new) or None) if kind == "resistance" else None,
+                           "approved_by_staff_id": approver_new})
+
+# ----------------------------------------------------------------------- Staff
+with tab_staff:
+    if "staff_msg" in st.session_state:
+        st.success(st.session_state.pop("staff_msg"))
+
+    st.markdown("**Add a staff member**")
+    with st.form("add_staff_form", clear_on_submit=True):
+        c1, c2 = st.columns(2)
+        st_first = c1.text_input("First name")
+        st_last = c2.text_input("Last name")
+        c1, c2, c3 = st.columns(3)
+        st_role = c1.selectbox("Role", ["kinesiologist", "clinical exercise physiologist",
+                                        "physiotherapist", "other"])
+        st_email = c2.text_input("Email")
+        st_phone = c3.text_input("Phone")
+        add_staff_clicked = st.form_submit_button("Add staff member")
+    if add_staff_clicked:
+        r = rq.post(f"{API_URL}/api/staff",
+                    json={"first_name": st_first, "last_name": st_last, "role": st_role,
+                          "email": st_email, "phone": st_phone}, timeout=30)
+        if r.ok:
+            st.session_state["staff_msg"] = f"Added {st_first} {st_last}."
+            st.rerun()
+        else:
+            try:
+                st.error(r.json().get("error", f"Save failed: {r.status_code}"))
+            except ValueError:
+                st.error(f"Save failed: HTTP {r.status_code} - {r.text[:300]}")
+
+    st.markdown("**All staff**")
+    try:
+        all_staff = api_get("/api/staff")["data"]
+    except rq.exceptions.RequestException as e:
+        st.error(f"Could not load staff: {e}")
+        all_staff = []
+    if all_staff:
+        st.dataframe(pd.DataFrame(all_staff).rename(columns={
+            "staff_id": "ID", "name": "Name", "role": "Role", "email": "Email",
+            "phone": "Phone", "is_active": "Active"}), hide_index=True, width="stretch")
+        c1, c2 = st.columns([3, 1])
+        who = c1.selectbox("Staff member", [s["staff_id"] for s in all_staff], key="staff_toggle_pick",
+                           format_func=lambda i: next(
+                               f"{s['name']} ({'active' if s['is_active'] else 'inactive'})"
+                               for s in all_staff if s["staff_id"] == i))
+        is_now_active = next(s["is_active"] for s in all_staff if s["staff_id"] == who)
+        if c2.button("Deactivate" if is_now_active else "Reactivate", key="staff_toggle_btn"):
+            r = rq.post(f"{API_URL}/api/staff/{who}/active", json={"active": not is_now_active}, timeout=30)
+            if r.ok:
+                st.session_state["staff_msg"] = "Updated."
+                st.rerun()
+            else:
+                st.error(r.json().get("error", f"Failed: {r.status_code}"))
+        st.caption("Inactive staff can't be picked for new approvals, but their old records stay.")
+    else:
+        st.caption("No staff yet.")
+        
 # ---------------------------------------------------------------------- Import
 with tab_import:
     st.caption("Import in this order: participants, doses, appointments, sessions, resistance.")

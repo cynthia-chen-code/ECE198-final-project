@@ -11,7 +11,9 @@ from models import (app, db, Suggestion, patient_schema, list_patients,
                     pending_suggestions)
 from csv_import import import_csv, IMPORT_ORDER
 from session_entry import (add_session, add_participant, schedule_appointment,
-                           change_appointment_status, get_appointments)
+                           change_appointment_status, get_appointments, add_staff_member,
+                           get_staff, change_staff_active, get_doses, save_dose,
+                           decide_suggestion)
 from logic.run_rules import run_rules_for_all_patients, as_of_date
 
 
@@ -108,21 +110,10 @@ def api_decide(participant_id, suggestion_id):
     decision = body.get("decision")
     if decision not in ("approved", "rejected"):
         return jsonify(error="decision must be 'approved' or 'rejected'"), 400
-    db.session.expunge_all()
-    try:
-        with patient_schema(participant_id):
-            s = db.session.get(Suggestion, suggestion_id)
-            if s is None:
-                return jsonify(error="not found"), 404
-            if s.status != "pending":
-                return jsonify(error=f"already {s.status}"), 409
-            s.status = decision
-            s.decided_at = datetime.utcnow()
-            s.decided_by_staff_id = body.get("staff_id")   # optional; must exist in public.staff
-            db.session.flush()                              # patient_schema commits on exit
-    except ValueError:
-        return jsonify(error="participant not found"), 404
-    return jsonify(ok=True)
+    result = decide_suggestion(participant_id, suggestion_id, decision, body.get("staff_id"))
+    if result.startswith("error:"):
+        return jsonify(error=result.removeprefix("error: ")), 400
+    return jsonify(ok=True, result=result)
 
 
 # ------------------------------------------------------------------- import
@@ -190,6 +181,49 @@ def api_appointment_status(participant_id, appt_id):
     if result != "updated":
         return jsonify(error=result.removeprefix("error: ")), 400
     return jsonify(ok=True)
+
+@app.get("/api/staff")
+def api_list_staff():
+    return jsonify(data=get_staff(request.args.get("active") == "1"))
+
+
+@app.post("/api/staff")
+def api_add_staff():
+    """Body: {first_name, last_name, role, email, phone}"""
+    result = add_staff_member(request.get_json(silent=True) or {})
+    if result != "inserted":
+        return jsonify(error=result.removeprefix("error: ")), 400
+    return jsonify(ok=True), 201
+
+
+@app.post("/api/staff/<int:staff_id>/active")
+def api_staff_active(staff_id):
+    """Body: {"active": true} or {"active": false}"""
+    active = (request.get_json(silent=True) or {}).get("active")
+    if not isinstance(active, bool):
+        return jsonify(error="active must be true or false"), 400
+    result = change_staff_active(staff_id, active)
+    if result != "updated":
+        return jsonify(error=result.removeprefix("error: ")), 400
+    return jsonify(ok=True)
+
+
+@app.get("/api/participants/<participant_id>/doses")
+def api_list_doses(participant_id):
+    rows = get_doses(participant_id, request.args.get("history") == "1")
+    if rows is None:
+        return jsonify(error="participant not found"), 404
+    return jsonify(data=rows)
+
+
+@app.post("/api/participants/<participant_id>/doses")
+def api_save_dose(participant_id):
+    """Body: {doses_type, category, exercise, load_kg, dose_sets, reps, duration_min,
+    intensity_low_bpm, intensity_high_bpm, approved_by_staff_id}"""
+    result = save_dose(participant_id, request.get_json(silent=True) or {})
+    if result.startswith("error:"):
+        return jsonify(error=result.removeprefix("error: ")), 400
+    return jsonify(ok=True, result=result), 201
 
 if __name__ == "__main__":
     app.run(debug=True, port=5001)
