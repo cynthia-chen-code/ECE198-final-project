@@ -1,4 +1,3 @@
-import os
 from flask import Flask, request, jsonify
 from getdb import db, DATABASE_URI
 
@@ -12,16 +11,6 @@ class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), nullable=False)
 
-
-with app.app_context():
-    db.create_all()
-    
-# @app.route("/users")
-# def get_users():
-#     # Read all users from PostgreSQL
-#     users = db.session.execute(db.select(User)).scalars().all()
-#     return {"users": [u.username for u in users]}
-
 with app.app_context():
     db.create_all()
 
@@ -33,12 +22,10 @@ def home():
 def health():
     return {"status": "ok"}
 
-
 @app.get("/api/data")
 def get_data():
     users = db.session.execute(db.select(User).order_by(User.id)).scalars().all()
     return jsonify({"data": [{"id": u.id, "username": u.username} for u in users]})
-
 
 @app.get("/api/me")
 def me():
@@ -48,7 +35,6 @@ def me():
     if not user:
         return {"error": "not found"}, 404
     return {"id": user.id, "name": user.username}
-
 
 @app.post("/api/data/bulk")
 def save_bulk():
@@ -72,6 +58,33 @@ def save_bulk():
     db.session.commit()
     return {"saved": len(keep_ids)}
 
+@app.post("/api/import")
+def import_csv():
+    file = request.files.get("file")
+    if file is None or not file.filename.lower().endswith(".csv"):
+        return jsonify(error="Please upload a .csv file"), 400
+
+    try:
+        df = pd.read_csv(file)
+    except Exception:
+        return jsonify(error="Could not read the CSV file"), 400
+
+    if "username" not in df.columns:
+        return jsonify(error="CSV needs a 'username' column"), 400
+
+    names = (
+        df["username"].dropna().astype(str).str.strip().loc[lambda s: s != ""]
+    )
+    existing = {u.username for u in db.session.execute(db.select(User)).scalars()}
+
+    added = 0
+    for name in names.drop_duplicates():
+        if name not in existing:
+            db.session.add(User(username=name))
+            added += 1
+
+    db.session.commit()
+    return jsonify(imported=added)
 
 if __name__ == "__main__":
     app.run(debug=True, port=5001)

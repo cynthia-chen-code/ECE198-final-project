@@ -6,6 +6,11 @@ API_URL = "http://127.0.0.1:5001"
 
 st.set_page_config(page_title="CCCare", layout="wide")
 
+st.divider()
+st.subheader("Import CSV")
+
+uploaded = st.file_uploader("Choose a CSV file", type=["csv"])
+
 @st.cache_data(ttl=10)
 def load_data():
     r = rq.get(f"{API_URL}/api/data", timeout=10)
@@ -20,6 +25,7 @@ def load_username(user_id):
     r = rq.get(f"{API_URL}/api/me", params={"user_id": user_id}, timeout=10)
     r.raise_for_status()
     return r.json()["name"]
+
 
 # 1. Load users and let the person pick who they are
 try:
@@ -44,8 +50,6 @@ else:
 
 st.title(f"{name}'s Table")
 
-col1, col2 = st.columns(2)
-
 # 2. Editable table
 edited_df = st.data_editor(
     df,
@@ -54,6 +58,8 @@ edited_df = st.data_editor(
     hide_index=True,
     key="editor",
 )
+
+col1, col2 = st.columns(2)
 
 if col1.button("Save changes"):
     r = rq.post(
@@ -72,10 +78,6 @@ if col2.button("Refresh"):
     st.rerun()
 
 # 3. CSV import
-st.divider()
-st.subheader("Import CSV")
-
-uploaded = st.file_uploader("Choose a CSV file", type=["csv"])
 
 if uploaded is not None:
     preview = pd.read_csv(uploaded)
