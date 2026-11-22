@@ -124,17 +124,17 @@ for i in range(1, 19):
     resting = 58 + (i * 3) % 23
     maxhr = round(208 - 0.7 * age)                # age-based max HR (Tanaka), lower for older adults
     hrr = maxhr - resting
-    phone = f"613-555-{100 + i:04d}"
+    phone = f"519-555-{100 + i:04d}"
     email = f"{first.lower()}.{last.lower()}@example.com"
     street = f"{10 + i} Example Rd"
-    postal = f"K{1 + i % 2}{chr(65 + i % 8)} {1 + i % 9}{chr(66 + i % 6)}{2 + i % 7}"
+    postal = f"N2{'JKLTV'[i % 5]} {1 + i % 9}{chr(66 + i % 6)}{2 + i % 7}"
     counts["participants"] += 1
     postal_csv = postal
-    CSV["participants"].append([pid, first, last, dob, phone, email, street, "Ottawa", "ON", postal, LIMITS[i - 1], resting, maxhr])
+    CSV["participants"].append([pid, first, last, dob, phone, email, street, "Waterloo", "ON", postal, LIMITS[i - 1], resting, maxhr])
 
     add(f"-- ==================== {pid} {first} {last} ({schema}) ====================")
     add(f"SELECT public.create_patient({q(pid)}, {q(first)}, {q(last)}, {q(dob)}, {q(phone)}, "
-        f"{q(email)}, {q(street)}, 'Ottawa', 'ON', {q(postal)}, {q(LIMITS[i - 1])}, {resting}, {maxhr});")
+        f"{q(email)}, {q(street)}, 'Waterloo', 'ON', {q(postal)}, {q(LIMITS[i - 1])}, {resting}, {maxhr});")
 
     # ---------- doses ----------
     doses = []          # dicts
@@ -304,7 +304,7 @@ for i in range(1, 19):
     # ---------- other patient info ----------
     add(f"INSERT INTO {schema}.emergency_contacts (name, relationship, phone) VALUES "
         f"({q(FIRST[(i + 5) % 18] + ' ' + last)}, {q(random.choice(['spouse', 'daughter', 'son', 'sibling']))}, "
-        f"{q('613-555-' + str(200 + i).zfill(4))});")
+        f"{q('519-555-' + str(200 + i).zfill(4))});")
     cond = [CONDITIONS[i % 9], CONDITIONS[(i * 3 + 1) % 9]]
     if cond[0] == cond[1]:
         cond = cond[:1]

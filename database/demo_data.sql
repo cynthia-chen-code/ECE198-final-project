@@ -10,7 +10,7 @@ INSERT INTO public.staff (first_name, last_name, role) VALUES
     ('Taylor', 'Singh', 'kinesiologist');
 
 -- ==================== P001 Alex Test (patient_1) ====================
-SELECT public.create_patient('P001', 'Alex', 'Test', '1954-06-12', '613-555-0101', 'alex.test@example.com', '11 Example Rd', 'Ottawa', 'ON', 'K2B 2C3', NULL, 61, 158);
+SELECT public.create_patient('P001', 'Alex', 'Test', '1954-06-12', '519-555-0101', 'alex.test@example.com', '11 Example Rd', 'Waterloo', 'ON', 'N2K 2C3', NULL, 61, 158);
 INSERT INTO patient_1.doses (dose_id, doses_type, category, exercise, dose_version, dose_status, created_date, approved_by_staff_id, duration_min, intensity_low_bpm, intensity_high_bpm, load_kg, dose_sets, reps) VALUES
     ('P001-AER-v1', 'aerobic', 'Cardio', 'treadmill', 1, 'superseded', '2026-08-31', 3, 15, 98, 117, NULL, NULL, NULL),
     ('P001-AER-v2', 'aerobic', 'Cardio', 'treadmill', 2, 'active', '2026-09-14', 3, 20, 100, 119, NULL, NULL, NULL),
@@ -70,7 +70,7 @@ INSERT INTO patient_1.resistance (session_id, category, exercise, set_num, reps_
     (5, 'Pull', 'Seated Row', 1, 12, 10.5, 1),
     (5, 'Pull', 'Seated Row', 2, 8, 10.5, 1),
     (5, 'Pull', 'Seated Row', 3, 8, 10.5, 1);
-INSERT INTO patient_1.emergency_contacts (name, relationship, phone) VALUES ('Taylor Test', 'son', '613-555-0201');
+INSERT INTO patient_1.emergency_contacts (name, relationship, phone) VALUES ('Taylor Test', 'son', '519-555-0201');
 INSERT INTO patient_1.conditions (condition_name, date_diagnosed, status) VALUES ('hypertension', '2016-03-10', 'active'), ('atrial fibrillation', '2017-04-10', 'active');
 INSERT INTO patient_1.medications (medication_name, dose, start_date, affects_heart_rate) VALUES ('ramipril', '5 mg', '2022-02-01', FALSE);
 INSERT INTO patient_1.referrals (referring_doctor, referral_date, reason) VALUES ('Dr. B. Example', '2026-08-21', 'supervised exercise programme');
@@ -78,7 +78,7 @@ INSERT INTO patient_1.assessments (appt_id, assessment_date, systolic_bp, diasto
 INSERT INTO patient_1.staff_notes (appt_id, author_staff_id, author_role, note_date, note_text) VALUES (3, 2, 'physiotherapist', '2026-10-16', 'Discussed home exercise plan.'), (6, 3, 'clinical exercise physiologist', '2026-10-23', 'Tolerated session well.');
 
 -- ==================== P002 Sam Example (patient_2) ====================
-SELECT public.create_patient('P002', 'Sam', 'Example', '1947-11-23', '613-555-0102', 'sam.example@example.com', '12 Example Rd', 'Ottawa', 'ON', 'K1C 3D4', NULL, 64, 153);
+SELECT public.create_patient('P002', 'Sam', 'Example', '1947-11-23', '519-555-0102', 'sam.example@example.com', '12 Example Rd', 'Waterloo', 'ON', 'N2L 3D4', NULL, 64, 153);
 INSERT INTO patient_2.doses (dose_id, doses_type, category, exercise, dose_version, dose_status, created_date, approved_by_staff_id, duration_min, intensity_low_bpm, intensity_high_bpm, load_kg, dose_sets, reps) VALUES
     ('P002-AER-v1', 'aerobic', 'Cardio', 'NuStep', 1, 'superseded', '2026-08-31', 1, 15, 98, 115, NULL, NULL, NULL),
     ('P002-AER-v2', 'aerobic', 'Cardio', 'NuStep', 2, 'active', '2026-09-14', 2, 20, 100, 117, NULL, NULL, NULL),
@@ -137,7 +137,7 @@ INSERT INTO patient_2.resistance (session_id, category, exercise, set_num, reps_
     (5, 'Pull', 'Seated Row', 1, 14, 11.0, 1),
     (5, 'Pull', 'Seated Row', 2, 14, 11.0, 1),
     (5, 'Pull', 'Seated Row', 3, 12, 11.0, 1);
-INSERT INTO patient_2.emergency_contacts (name, relationship, phone) VALUES ('Jordan Example', 'daughter', '613-555-0202');
+INSERT INTO patient_2.emergency_contacts (name, relationship, phone) VALUES ('Jordan Example', 'daughter', '519-555-0202');
 INSERT INTO patient_2.conditions (condition_name, date_diagnosed, status) VALUES ('type 2 diabetes', '2017-05-10', 'active'), ('hip fracture recovery', '2018-06-10', 'resolved');
 INSERT INTO patient_2.medications (medication_name, dose, start_date, affects_heart_rate) VALUES ('metformin', '500 mg', '2022-03-01', FALSE);
 INSERT INTO patient_2.referrals (referring_doctor, referral_date, reason) VALUES ('Dr. C. Example', '2026-08-20', 'supervised exercise programme');
@@ -145,7 +145,7 @@ INSERT INTO patient_2.assessments (appt_id, assessment_date, systolic_bp, diasto
 INSERT INTO patient_2.staff_notes (appt_id, author_staff_id, author_role, note_date, note_text) VALUES (3, 3, 'clinical exercise physiologist', '2026-10-17', 'Discussed home exercise plan.'), (6, 4, 'kinesiologist', '2026-10-24', 'Reviewed technique; good form.');
 
 -- ==================== P003 Jamie Sample (patient_3) ====================
-SELECT public.create_patient('P003', 'Jamie', 'Sample', '1940-04-07', '613-555-0103', 'jamie.sample@example.com', '13 Example Rd', 'Ottawa', 'ON', 'K2D 4E5', 'left knee pain on stairs', 67, 148);
+SELECT public.create_patient('P003', 'Jamie', 'Sample', '1940-04-07', '519-555-0103', 'jamie.sample@example.com', '13 Example Rd', 'Waterloo', 'ON', 'N2T 4E5', 'left knee pain on stairs', 67, 148);
 INSERT INTO patient_3.doses (dose_id, doses_type, category, exercise, dose_version, dose_status, created_date, approved_by_staff_id, duration_min, intensity_low_bpm, intensity_high_bpm, load_kg, dose_sets, reps) VALUES
     ('P003-AER-v1', 'aerobic', 'Cardio', 'treadmill', 1, 'active', '2026-09-14', 3, 20, 99, 116, NULL, NULL, NULL),
     ('P003-RES1-v1', 'resistance', 'Push', 'Chest Press', 1, 'superseded', '2026-09-18', 1, NULL, NULL, NULL, 9.5, 3, 12),
@@ -204,7 +204,7 @@ INSERT INTO patient_3.resistance (session_id, category, exercise, set_num, reps_
     (5, 'Pull', 'Seated Row', 1, 12, 12.0, 1),
     (5, 'Pull', 'Seated Row', 2, 10, 12.0, 1),
     (5, 'Pull', 'Seated Row', 3, 10, 12.0, 1);
-INSERT INTO patient_3.emergency_contacts (name, relationship, phone) VALUES ('Avery Sample', 'spouse', '613-555-0203');
+INSERT INTO patient_3.emergency_contacts (name, relationship, phone) VALUES ('Avery Sample', 'spouse', '519-555-0203');
 INSERT INTO patient_3.conditions (condition_name, date_diagnosed, status) VALUES ('knee osteoarthritis', '2018-07-10', 'active'), ('hypertension', '2019-08-10', 'active');
 INSERT INTO patient_3.medications (medication_name, dose, start_date, affects_heart_rate) VALUES ('metoprolol', '50 mg', '2022-04-01', TRUE), ('aspirin', '81 mg', '2022-04-01', FALSE);
 INSERT INTO patient_3.referrals (referring_doctor, referral_date, reason) VALUES ('Dr. D. Example', '2026-08-19', 'supervised exercise programme');
@@ -212,7 +212,7 @@ INSERT INTO patient_3.assessments (appt_id, assessment_date, systolic_bp, diasto
 INSERT INTO patient_3.staff_notes (appt_id, author_staff_id, author_role, note_date, note_text) VALUES (3, 4, 'kinesiologist', '2026-10-15', 'Mild fatigue reported, resolved with rest.'), (6, 1, 'kinesiologist', '2026-10-22', 'Reviewed technique; good form.');
 
 -- ==================== P004 Casey Demo (patient_4) ====================
-SELECT public.create_patient('P004', 'Casey', 'Demo', '1957-09-18', '613-555-0104', 'casey.demo@example.com', '14 Example Rd', 'Ottawa', 'ON', 'K1E 5F6', NULL, 70, 160);
+SELECT public.create_patient('P004', 'Casey', 'Demo', '1957-09-18', '519-555-0104', 'casey.demo@example.com', '14 Example Rd', 'Waterloo', 'ON', 'N2V 5F6', NULL, 70, 160);
 INSERT INTO patient_4.doses (dose_id, doses_type, category, exercise, dose_version, dose_status, created_date, approved_by_staff_id, duration_min, intensity_low_bpm, intensity_high_bpm, load_kg, dose_sets, reps) VALUES
     ('P004-AER-v1', 'aerobic', 'Cardio', 'NuStep', 1, 'superseded', '2026-08-31', 2, 10, 104, 122, NULL, NULL, NULL),
     ('P004-AER-v2', 'aerobic', 'Cardio', 'NuStep', 2, 'active', '2026-09-14', 3, 15, 106, 124, NULL, NULL, NULL),
@@ -272,7 +272,7 @@ INSERT INTO patient_4.resistance (session_id, category, exercise, set_num, reps_
     (5, 'Pull', 'Seated Row', 1, 10, 12.5, 1),
     (5, 'Pull', 'Seated Row', 2, 14, 12.5, 1),
     (5, 'Pull', 'Seated Row', 3, 10, 12.5, 1);
-INSERT INTO patient_4.emergency_contacts (name, relationship, phone) VALUES ('Quinn Demo', 'son', '613-555-0204');
+INSERT INTO patient_4.emergency_contacts (name, relationship, phone) VALUES ('Quinn Demo', 'son', '519-555-0204');
 INSERT INTO patient_4.conditions (condition_name, date_diagnosed, status) VALUES ('atrial fibrillation', '2019-09-10', 'active');
 INSERT INTO patient_4.medications (medication_name, dose, start_date, affects_heart_rate) VALUES ('amlodipine', '5 mg', '2022-05-01', FALSE);
 INSERT INTO patient_4.referrals (referring_doctor, referral_date, reason) VALUES ('Dr. E. Example', '2026-08-18', 'supervised exercise programme');
@@ -280,7 +280,7 @@ INSERT INTO patient_4.assessments (appt_id, assessment_date, systolic_bp, diasto
 INSERT INTO patient_4.staff_notes (appt_id, author_staff_id, author_role, note_date, note_text) VALUES (3, 1, 'kinesiologist', '2026-10-16', 'Discussed home exercise plan.'), (6, 2, 'physiotherapist', '2026-10-23', 'Reviewed technique; good form.');
 
 -- ==================== P005 Morgan Placeholder (patient_5) ====================
-SELECT public.create_patient('P005', 'Morgan', 'Placeholder', '1950-02-02', '613-555-0105', 'morgan.placeholder@example.com', '15 Example Rd', 'Ottawa', 'ON', 'K2F 6G7', 'limited shoulder range, right', 73, 155);
+SELECT public.create_patient('P005', 'Morgan', 'Placeholder', '1950-02-02', '519-555-0105', 'morgan.placeholder@example.com', '15 Example Rd', 'Waterloo', 'ON', 'N2J 6G7', 'limited shoulder range, right', 73, 155);
 INSERT INTO patient_5.doses (dose_id, doses_type, category, exercise, dose_version, dose_status, created_date, approved_by_staff_id, duration_min, intensity_low_bpm, intensity_high_bpm, load_kg, dose_sets, reps) VALUES
     ('P005-AER-v1', 'aerobic', 'Cardio', 'treadmill', 1, 'superseded', '2026-08-31', 2, 15, 104, 120, NULL, NULL, NULL),
     ('P005-AER-v2', 'aerobic', 'Cardio', 'treadmill', 2, 'active', '2026-09-14', 3, 20, 106, 122, NULL, NULL, NULL),
@@ -336,7 +336,7 @@ INSERT INTO patient_5.resistance (session_id, category, exercise, set_num, reps_
     (4, 'Core', 'Plank', 1, 10, NULL, 1),
     (4, 'Core', 'Plank', 2, 10, NULL, 1),
     (4, 'Core', 'Plank', 3, 10, NULL, 1);
-INSERT INTO patient_5.emergency_contacts (name, relationship, phone) VALUES ('Drew Placeholder', 'sibling', '613-555-0205');
+INSERT INTO patient_5.emergency_contacts (name, relationship, phone) VALUES ('Drew Placeholder', 'sibling', '519-555-0205');
 INSERT INTO patient_5.conditions (condition_name, date_diagnosed, status) VALUES ('COPD', '2020-11-10', 'active'), ('hip fracture recovery', '2021-12-10', 'resolved');
 INSERT INTO patient_5.medications (medication_name, dose, start_date, affects_heart_rate) VALUES ('atorvastatin', '20 mg', '2022-06-01', FALSE);
 INSERT INTO patient_5.referrals (referring_doctor, referral_date, reason) VALUES ('Dr. F. Example', '2026-08-17', 'supervised exercise programme');
@@ -344,7 +344,7 @@ INSERT INTO patient_5.assessments (appt_id, assessment_date, systolic_bp, diasto
 INSERT INTO patient_5.staff_notes (appt_id, author_staff_id, author_role, note_date, note_text) VALUES (3, 2, 'physiotherapist', '2026-10-10', 'Mild fatigue reported, resolved with rest.'), (6, 3, 'clinical exercise physiologist', '2026-10-17', 'Discussed home exercise plan.');
 
 -- ==================== P006 Riley Fictional (patient_6) ====================
-SELECT public.create_patient('P006', 'Riley', 'Fictional', '1943-07-13', '613-555-0106', 'riley.fictional@example.com', '16 Example Rd', 'Ottawa', 'ON', 'K1G 7B8', NULL, 76, 150);
+SELECT public.create_patient('P006', 'Riley', 'Fictional', '1943-07-13', '519-555-0106', 'riley.fictional@example.com', '16 Example Rd', 'Waterloo', 'ON', 'N2K 7B8', NULL, 76, 150);
 INSERT INTO patient_6.doses (dose_id, doses_type, category, exercise, dose_version, dose_status, created_date, approved_by_staff_id, duration_min, intensity_low_bpm, intensity_high_bpm, load_kg, dose_sets, reps) VALUES
     ('P006-AER-v1', 'aerobic', 'Cardio', 'NuStep', 1, 'superseded', '2026-08-31', 2, 15, 104, 118, NULL, NULL, NULL),
     ('P006-AER-v2', 'aerobic', 'Cardio', 'NuStep', 2, 'active', '2026-09-14', 2, 20, 106, 120, NULL, NULL, NULL),
@@ -403,7 +403,7 @@ INSERT INTO patient_6.resistance (session_id, category, exercise, set_num, reps_
     (5, 'Pull', 'Seated Row', 1, 12, 10.5, 1),
     (5, 'Pull', 'Seated Row', 2, 12, 10.5, 1),
     (5, 'Pull', 'Seated Row', 3, 12, 10.5, 1);
-INSERT INTO patient_6.emergency_contacts (name, relationship, phone) VALUES ('Robin Fictional', 'daughter', '613-555-0206');
+INSERT INTO patient_6.emergency_contacts (name, relationship, phone) VALUES ('Robin Fictional', 'daughter', '519-555-0206');
 INSERT INTO patient_6.conditions (condition_name, date_diagnosed, status) VALUES ('heart failure (stable)', '2021-01-10', 'active'), ('hypertension', '2022-02-10', 'active');
 INSERT INTO patient_6.medications (medication_name, dose, start_date, affects_heart_rate) VALUES ('metoprolol', '50 mg', '2022-07-01', TRUE), ('ramipril', '5 mg', '2022-07-01', FALSE);
 INSERT INTO patient_6.referrals (referring_doctor, referral_date, reason) VALUES ('Dr. G. Example', '2026-08-16', 'supervised exercise programme');
@@ -411,7 +411,7 @@ INSERT INTO patient_6.assessments (appt_id, assessment_date, systolic_bp, diasto
 INSERT INTO patient_6.staff_notes (appt_id, author_staff_id, author_role, note_date, note_text) VALUES (3, 3, 'clinical exercise physiologist', '2026-10-15', 'Tolerated session well.'), (6, 4, 'kinesiologist', '2026-10-22', 'Mild fatigue reported, resolved with rest.');
 
 -- ==================== P007 Taylor Mockup (patient_7) ====================
-SELECT public.create_patient('P007', 'Taylor', 'Mockup', '1960-12-24', '613-555-0107', 'taylor.mockup@example.com', '17 Example Rd', 'Ottawa', 'ON', 'K2H 8C2', 'lower back stiffness', 79, 162);
+SELECT public.create_patient('P007', 'Taylor', 'Mockup', '1960-12-24', '519-555-0107', 'taylor.mockup@example.com', '17 Example Rd', 'Waterloo', 'ON', 'N2L 8C2', 'lower back stiffness', 79, 162);
 INSERT INTO patient_7.doses (dose_id, doses_type, category, exercise, dose_version, dose_status, created_date, approved_by_staff_id, duration_min, intensity_low_bpm, intensity_high_bpm, load_kg, dose_sets, reps) VALUES
     ('P007-AER-v1', 'aerobic', 'Cardio', 'recumbent bike', 1, 'superseded', '2026-08-31', 3, 15, 110, 127, NULL, NULL, NULL),
     ('P007-AER-v2', 'aerobic', 'Cardio', 'recumbent bike', 2, 'active', '2026-09-14', 2, 20, 112, 129, NULL, NULL, NULL),
@@ -471,7 +471,7 @@ INSERT INTO patient_7.resistance (session_id, category, exercise, set_num, reps_
     (5, 'Pull', 'Seated Row', 1, 20, 12.5, 1),
     (5, 'Pull', 'Seated Row', 2, 20, 12.5, 1),
     (5, 'Pull', 'Seated Row', 3, 20, 12.5, 1);
-INSERT INTO patient_7.emergency_contacts (name, relationship, phone) VALUES ('Skyler Mockup', 'daughter', '613-555-0207');
+INSERT INTO patient_7.emergency_contacts (name, relationship, phone) VALUES ('Skyler Mockup', 'daughter', '519-555-0207');
 INSERT INTO patient_7.conditions (condition_name, date_diagnosed, status) VALUES ('hip fracture recovery', '2022-03-10', 'resolved'), ('atrial fibrillation', '2023-04-10', 'active');
 INSERT INTO patient_7.medications (medication_name, dose, start_date, affects_heart_rate) VALUES ('metformin', '500 mg', '2022-08-01', FALSE);
 INSERT INTO patient_7.referrals (referring_doctor, referral_date, reason) VALUES ('Dr. H. Example', '2026-08-15', 'supervised exercise programme');
@@ -479,7 +479,7 @@ INSERT INTO patient_7.assessments (appt_id, assessment_date, systolic_bp, diasto
 INSERT INTO patient_7.staff_notes (appt_id, author_staff_id, author_role, note_date, note_text) VALUES (3, 4, 'kinesiologist', '2026-10-16', 'Tolerated session well.'), (6, 1, 'kinesiologist', '2026-10-23', 'Reviewed technique; good form.');
 
 -- ==================== P008 Jordan Trial (patient_8) ====================
-SELECT public.create_patient('P008', 'Jordan', 'Trial', '1953-05-08', '613-555-0108', 'jordan.trial@example.com', '18 Example Rd', 'Ottawa', 'ON', 'K1A 9D3', NULL, 59, 157);
+SELECT public.create_patient('P008', 'Jordan', 'Trial', '1953-05-08', '519-555-0108', 'jordan.trial@example.com', '18 Example Rd', 'Waterloo', 'ON', 'N2T 9D3', NULL, 59, 157);
 INSERT INTO patient_8.doses (dose_id, doses_type, category, exercise, dose_version, dose_status, created_date, approved_by_staff_id, duration_min, intensity_low_bpm, intensity_high_bpm, load_kg, dose_sets, reps) VALUES
     ('P008-AER-v1', 'aerobic', 'Cardio', 'recumbent bike', 1, 'superseded', '2026-08-31', 3, 15, 96, 116, NULL, NULL, NULL),
     ('P008-AER-v2', 'aerobic', 'Cardio', 'recumbent bike', 2, 'active', '2026-09-14', 1, 20, 98, 118, NULL, NULL, NULL),
@@ -594,7 +594,7 @@ INSERT INTO patient_8.resistance (session_id, category, exercise, set_num, reps_
     (12, 'Core', 'Plank', 1, 10, NULL, 0),
     (12, 'Core', 'Plank', 2, 10, NULL, 1),
     (12, 'Core', 'Plank', 3, 10, NULL, 1);
-INSERT INTO patient_8.emergency_contacts (name, relationship, phone) VALUES ('Reese Trial', 'spouse', '613-555-0208');
+INSERT INTO patient_8.emergency_contacts (name, relationship, phone) VALUES ('Reese Trial', 'spouse', '519-555-0208');
 INSERT INTO patient_8.conditions (condition_name, date_diagnosed, status) VALUES ('osteoporosis', '2023-05-10', 'active'), ('hip fracture recovery', '2024-06-10', 'resolved');
 INSERT INTO patient_8.medications (medication_name, dose, start_date, affects_heart_rate) VALUES ('aspirin', '81 mg', '2022-09-01', FALSE);
 INSERT INTO patient_8.referrals (referring_doctor, referral_date, reason) VALUES ('Dr. I. Example', '2026-08-14', 'supervised exercise programme');
@@ -602,7 +602,7 @@ INSERT INTO patient_8.assessments (appt_id, assessment_date, systolic_bp, diasto
 INSERT INTO patient_8.staff_notes (appt_id, author_staff_id, author_role, note_date, note_text) VALUES (3, 1, 'kinesiologist', '2026-09-26', 'Reviewed technique; good form.'), (6, 2, 'physiotherapist', '2026-10-03', 'Discussed home exercise plan.');
 
 -- ==================== P009 Avery Pilot (patient_9) ====================
-SELECT public.create_patient('P009', 'Avery', 'Pilot', '1946-10-19', '613-555-0109', 'avery.pilot@example.com', '19 Example Rd', 'Ottawa', 'ON', 'K2B 1E4', NULL, 62, 152);
+SELECT public.create_patient('P009', 'Avery', 'Pilot', '1946-10-19', '519-555-0109', 'avery.pilot@example.com', '19 Example Rd', 'Waterloo', 'ON', 'N2V 1E4', NULL, 62, 152);
 INSERT INTO patient_9.doses (dose_id, doses_type, category, exercise, dose_version, dose_status, created_date, approved_by_staff_id, duration_min, intensity_low_bpm, intensity_high_bpm, load_kg, dose_sets, reps) VALUES
     ('P009-AER-v1', 'aerobic', 'Cardio', 'NuStep', 1, 'superseded', '2026-08-31', 1, 10, 96, 114, NULL, NULL, NULL),
     ('P009-AER-v2', 'aerobic', 'Cardio', 'NuStep', 2, 'active', '2026-09-14', 1, 15, 98, 116, NULL, NULL, NULL),
@@ -663,7 +663,7 @@ INSERT INTO patient_9.resistance (session_id, category, exercise, set_num, reps_
     (5, 'Pull', 'Seated Row', 1, 12, 12.5, 0),
     (5, 'Pull', 'Seated Row', 2, 14, 12.5, 1),
     (5, 'Pull', 'Seated Row', 3, 12, 12.5, 1);
-INSERT INTO patient_9.emergency_contacts (name, relationship, phone) VALUES ('Rowan Pilot', 'daughter', '613-555-0209');
+INSERT INTO patient_9.emergency_contacts (name, relationship, phone) VALUES ('Rowan Pilot', 'daughter', '519-555-0209');
 INSERT INTO patient_9.conditions (condition_name, date_diagnosed, status) VALUES ('coronary artery disease', '2024-07-10', 'active'), ('hypertension', '2015-08-10', 'active');
 INSERT INTO patient_9.medications (medication_name, dose, start_date, affects_heart_rate) VALUES ('metoprolol', '50 mg', '2022-10-01', TRUE), ('amlodipine', '5 mg', '2022-10-01', FALSE);
 INSERT INTO patient_9.referrals (referring_doctor, referral_date, reason) VALUES ('Dr. J. Example', '2026-08-13', 'supervised exercise programme');
@@ -671,7 +671,7 @@ INSERT INTO patient_9.assessments (appt_id, assessment_date, systolic_bp, diasto
 INSERT INTO patient_9.staff_notes (appt_id, author_staff_id, author_role, note_date, note_text) VALUES (3, 2, 'physiotherapist', '2026-10-15', 'Tolerated session well.'), (6, 3, 'clinical exercise physiologist', '2026-10-22', 'Reviewed technique; good form.');
 
 -- ==================== P010 Quinn Specimen (patient_10) ====================
-SELECT public.create_patient('P010', 'Quinn', 'Specimen', '1939-03-03', '613-555-0110', 'quinn.specimen@example.com', '20 Example Rd', 'Ottawa', 'ON', 'K1C 2F5', 'balance: uses a cane', 65, 147);
+SELECT public.create_patient('P010', 'Quinn', 'Specimen', '1939-03-03', '519-555-0110', 'quinn.specimen@example.com', '20 Example Rd', 'Waterloo', 'ON', 'N2J 2F5', 'balance: uses a cane', 65, 147);
 INSERT INTO patient_10.doses (dose_id, doses_type, category, exercise, dose_version, dose_status, created_date, approved_by_staff_id, duration_min, intensity_low_bpm, intensity_high_bpm, load_kg, dose_sets, reps) VALUES
     ('P010-AER-v1', 'aerobic', 'Cardio', 'seated stepper', 1, 'superseded', '2026-08-31', 2, 15, 96, 112, NULL, NULL, NULL),
     ('P010-AER-v2', 'aerobic', 'Cardio', 'seated stepper', 2, 'active', '2026-09-14', 2, 20, 98, 114, NULL, NULL, NULL),
@@ -731,7 +731,7 @@ INSERT INTO patient_10.resistance (session_id, category, exercise, set_num, reps
     (5, 'Pull', 'Seated Row', 1, 8, 10.0, 1),
     (5, 'Pull', 'Seated Row', 2, 12, 10.0, 1),
     (5, 'Pull', 'Seated Row', 3, 8, 10.0, 1);
-INSERT INTO patient_10.emergency_contacts (name, relationship, phone) VALUES ('Parker Specimen', 'son', '613-555-0210');
+INSERT INTO patient_10.emergency_contacts (name, relationship, phone) VALUES ('Parker Specimen', 'son', '519-555-0210');
 INSERT INTO patient_10.conditions (condition_name, date_diagnosed, status) VALUES ('hypertension', '2015-09-10', 'active'), ('atrial fibrillation', '2016-10-10', 'active');
 INSERT INTO patient_10.medications (medication_name, dose, start_date, affects_heart_rate) VALUES ('atorvastatin', '20 mg', '2022-11-01', FALSE);
 INSERT INTO patient_10.referrals (referring_doctor, referral_date, reason) VALUES ('Dr. K. Example', '2026-08-12', 'supervised exercise programme');
@@ -739,7 +739,7 @@ INSERT INTO patient_10.assessments (appt_id, assessment_date, systolic_bp, diast
 INSERT INTO patient_10.staff_notes (appt_id, author_staff_id, author_role, note_date, note_text) VALUES (3, 3, 'clinical exercise physiologist', '2026-10-16', 'Tolerated session well.'), (6, 4, 'kinesiologist', '2026-10-23', 'Tolerated session well.');
 
 -- ==================== P011 Drew Standard (patient_11) ====================
-SELECT public.create_patient('P011', 'Drew', 'Standard', '1956-08-14', '613-555-0111', 'drew.standard@example.com', '21 Example Rd', 'Ottawa', 'ON', 'K2D 3G6', NULL, 68, 159);
+SELECT public.create_patient('P011', 'Drew', 'Standard', '1956-08-14', '519-555-0111', 'drew.standard@example.com', '21 Example Rd', 'Waterloo', 'ON', 'N2K 3G6', NULL, 68, 159);
 INSERT INTO patient_11.doses (dose_id, doses_type, category, exercise, dose_version, dose_status, created_date, approved_by_staff_id, duration_min, intensity_low_bpm, intensity_high_bpm, load_kg, dose_sets, reps) VALUES
     ('P011-AER-v1', 'aerobic', 'Cardio', 'recumbent bike', 1, 'superseded', '2026-08-31', 2, 15, 102, 121, NULL, NULL, NULL),
     ('P011-AER-v2', 'aerobic', 'Cardio', 'recumbent bike', 2, 'active', '2026-09-14', 1, 20, 104, 123, NULL, NULL, NULL),
@@ -800,7 +800,7 @@ INSERT INTO patient_11.resistance (session_id, category, exercise, set_num, reps
     (5, 'Pull', 'Seated Row', 1, 14, 10.5, 1),
     (5, 'Pull', 'Seated Row', 2, 14, 10.5, 1),
     (5, 'Pull', 'Seated Row', 3, 12, 10.5, 1);
-INSERT INTO patient_11.emergency_contacts (name, relationship, phone) VALUES ('Devon Standard', 'son', '613-555-0211');
+INSERT INTO patient_11.emergency_contacts (name, relationship, phone) VALUES ('Devon Standard', 'son', '519-555-0211');
 INSERT INTO patient_11.conditions (condition_name, date_diagnosed, status) VALUES ('type 2 diabetes', '2016-11-10', 'active'), ('hip fracture recovery', '2017-12-10', 'resolved');
 INSERT INTO patient_11.medications (medication_name, dose, start_date, affects_heart_rate) VALUES ('ramipril', '5 mg', '2022-12-01', FALSE);
 INSERT INTO patient_11.referrals (referring_doctor, referral_date, reason) VALUES ('Dr. L. Example', '2026-08-11', 'supervised exercise programme');
@@ -808,7 +808,7 @@ INSERT INTO patient_11.assessments (appt_id, assessment_date, systolic_bp, diast
 INSERT INTO patient_11.staff_notes (appt_id, author_staff_id, author_role, note_date, note_text) VALUES (3, 4, 'kinesiologist', '2026-10-17', 'Mild fatigue reported, resolved with rest.'), (6, 1, 'kinesiologist', '2026-10-24', 'Reviewed technique; good form.');
 
 -- ==================== P012 Robin Model (patient_12) ====================
-SELECT public.create_patient('P012', 'Robin', 'Model', '1949-01-25', '613-555-0112', 'robin.model@example.com', '22 Example Rd', 'Ottawa', 'ON', 'K1E 4B7', NULL, 71, 154);
+SELECT public.create_patient('P012', 'Robin', 'Model', '1949-01-25', '519-555-0112', 'robin.model@example.com', '22 Example Rd', 'Waterloo', 'ON', 'N2L 4B7', NULL, 71, 154);
 INSERT INTO patient_12.doses (dose_id, doses_type, category, exercise, dose_version, dose_status, created_date, approved_by_staff_id, duration_min, intensity_low_bpm, intensity_high_bpm, load_kg, dose_sets, reps) VALUES
     ('P012-AER-v1', 'aerobic', 'Cardio', 'recumbent bike', 1, 'superseded', '2026-09-07', 3, 20, 104, 121, NULL, NULL, NULL),
     ('P012-AER-v2', 'aerobic', 'Cardio', 'recumbent bike', 2, 'active', '2026-10-05', 2, 25, 104, 121, NULL, NULL, NULL),
@@ -909,7 +909,7 @@ INSERT INTO patient_12.resistance (session_id, category, exercise, set_num, reps
     (10, 'Core', 'Plank', 1, 10, NULL, 1),
     (10, 'Core', 'Plank', 2, 10, NULL, 0),
     (10, 'Core', 'Plank', 3, 10, NULL, 1);
-INSERT INTO patient_12.emergency_contacts (name, relationship, phone) VALUES ('Emerson Model', 'daughter', '613-555-0212');
+INSERT INTO patient_12.emergency_contacts (name, relationship, phone) VALUES ('Emerson Model', 'daughter', '519-555-0212');
 INSERT INTO patient_12.conditions (condition_name, date_diagnosed, status) VALUES ('knee osteoarthritis', '2017-01-10', 'active'), ('hypertension', '2018-02-10', 'active');
 INSERT INTO patient_12.medications (medication_name, dose, start_date, affects_heart_rate) VALUES ('metoprolol', '50 mg', '2022-01-01', TRUE), ('metformin', '500 mg', '2022-01-01', FALSE);
 INSERT INTO patient_12.referrals (referring_doctor, referral_date, reason) VALUES ('Dr. M. Example', '2026-08-10', 'supervised exercise programme');
@@ -917,7 +917,7 @@ INSERT INTO patient_12.assessments (appt_id, assessment_date, systolic_bp, diast
 INSERT INTO patient_12.staff_notes (appt_id, author_staff_id, author_role, note_date, note_text) VALUES (3, 1, 'kinesiologist', '2026-10-01', 'Mild fatigue reported, resolved with rest.'), (6, 2, 'physiotherapist', '2026-10-08', 'Reviewed technique; good form.');
 
 -- ==================== P013 Skyler Dummy (patient_13) ====================
-SELECT public.create_patient('P013', 'Skyler', 'Dummy', '1942-06-09', '613-555-0113', 'skyler.dummy@example.com', '23 Example Rd', 'Ottawa', 'ON', 'K2F 5C8', 'reduced hip mobility', 74, 149);
+SELECT public.create_patient('P013', 'Skyler', 'Dummy', '1942-06-09', '519-555-0113', 'skyler.dummy@example.com', '23 Example Rd', 'Waterloo', 'ON', 'N2T 5C8', 'reduced hip mobility', 74, 149);
 INSERT INTO patient_13.doses (dose_id, doses_type, category, exercise, dose_version, dose_status, created_date, approved_by_staff_id, duration_min, intensity_low_bpm, intensity_high_bpm, load_kg, dose_sets, reps) VALUES
     ('P013-AER-v1', 'aerobic', 'Cardio', 'recumbent bike', 1, 'superseded', '2026-08-31', 1, 15, 102, 117, NULL, NULL, NULL),
     ('P013-AER-v2', 'aerobic', 'Cardio', 'recumbent bike', 2, 'active', '2026-09-14', 3, 20, 104, 119, NULL, NULL, NULL),
@@ -977,7 +977,7 @@ INSERT INTO patient_13.resistance (session_id, category, exercise, set_num, reps
     (5, 'Pull', 'Seated Row', 1, 10, 12.0, 1),
     (5, 'Pull', 'Seated Row', 2, 12, 12.0, 1),
     (5, 'Pull', 'Seated Row', 3, 8, 12.0, 1);
-INSERT INTO patient_13.emergency_contacts (name, relationship, phone) VALUES ('Alex Dummy', 'daughter', '613-555-0213');
+INSERT INTO patient_13.emergency_contacts (name, relationship, phone) VALUES ('Alex Dummy', 'daughter', '519-555-0213');
 INSERT INTO patient_13.conditions (condition_name, date_diagnosed, status) VALUES ('atrial fibrillation', '2018-03-10', 'active');
 INSERT INTO patient_13.medications (medication_name, dose, start_date, affects_heart_rate) VALUES ('aspirin', '81 mg', '2022-02-01', FALSE);
 INSERT INTO patient_13.referrals (referring_doctor, referral_date, reason) VALUES ('Dr. N. Example', '2026-08-09', 'supervised exercise programme');
@@ -985,7 +985,7 @@ INSERT INTO patient_13.assessments (appt_id, assessment_date, systolic_bp, diast
 INSERT INTO patient_13.staff_notes (appt_id, author_staff_id, author_role, note_date, note_text) VALUES (3, 2, 'physiotherapist', '2026-10-16', 'Discussed home exercise plan.'), (5, 3, 'clinical exercise physiologist', '2026-10-23', 'Tolerated session well.');
 
 -- ==================== P014 Reese Practice (patient_14) ====================
-SELECT public.create_patient('P014', 'Reese', 'Practice', '1959-11-20', '613-555-0114', 'reese.practice@example.com', '24 Example Rd', 'Ottawa', 'ON', 'K1G 6D2', NULL, 77, 161);
+SELECT public.create_patient('P014', 'Reese', 'Practice', '1959-11-20', '519-555-0114', 'reese.practice@example.com', '24 Example Rd', 'Waterloo', 'ON', 'N2V 6D2', NULL, 77, 161);
 INSERT INTO patient_14.doses (dose_id, doses_type, category, exercise, dose_version, dose_status, created_date, approved_by_staff_id, duration_min, intensity_low_bpm, intensity_high_bpm, load_kg, dose_sets, reps) VALUES
     ('P014-AER-v1', 'aerobic', 'Cardio', 'NuStep', 1, 'superseded', '2026-08-31', 2, 10, 109, 125, NULL, NULL, NULL),
     ('P014-AER-v2', 'aerobic', 'Cardio', 'NuStep', 2, 'active', '2026-09-14', 3, 15, 111, 127, NULL, NULL, NULL),
@@ -1045,7 +1045,7 @@ INSERT INTO patient_14.resistance (session_id, category, exercise, set_num, reps
     (5, 'Pull', 'Seated Row', 1, 12, 12.5, 1),
     (5, 'Pull', 'Seated Row', 2, 8, 12.5, 1),
     (5, 'Pull', 'Seated Row', 3, 8, 12.5, 1);
-INSERT INTO patient_14.emergency_contacts (name, relationship, phone) VALUES ('Sam Practice', 'spouse', '613-555-0214');
+INSERT INTO patient_14.emergency_contacts (name, relationship, phone) VALUES ('Sam Practice', 'spouse', '519-555-0214');
 INSERT INTO patient_14.conditions (condition_name, date_diagnosed, status) VALUES ('COPD', '2019-05-10', 'active'), ('hip fracture recovery', '2020-06-10', 'resolved');
 INSERT INTO patient_14.medications (medication_name, dose, start_date, affects_heart_rate) VALUES ('amlodipine', '5 mg', '2022-03-01', FALSE);
 INSERT INTO patient_14.referrals (referring_doctor, referral_date, reason) VALUES ('Dr. O. Example', '2026-08-08', 'supervised exercise programme');
@@ -1053,7 +1053,7 @@ INSERT INTO patient_14.assessments (appt_id, assessment_date, systolic_bp, diast
 INSERT INTO patient_14.staff_notes (appt_id, author_staff_id, author_role, note_date, note_text) VALUES (3, 3, 'clinical exercise physiologist', '2026-10-17', 'Reviewed technique; good form.'), (5, 4, 'kinesiologist', '2026-10-24', 'Tolerated session well.');
 
 -- ==================== P015 Rowan Generic (patient_15) ====================
-SELECT public.create_patient('P015', 'Rowan', 'Generic', '1952-04-04', '613-555-0115', 'rowan.generic@example.com', '25 Example Rd', 'Ottawa', 'ON', 'K2H 7E3', NULL, 80, 156);
+SELECT public.create_patient('P015', 'Rowan', 'Generic', '1952-04-04', '519-555-0115', 'rowan.generic@example.com', '25 Example Rd', 'Waterloo', 'ON', 'N2J 7E3', NULL, 80, 156);
 INSERT INTO patient_15.doses (dose_id, doses_type, category, exercise, dose_version, dose_status, created_date, approved_by_staff_id, duration_min, intensity_low_bpm, intensity_high_bpm, load_kg, dose_sets, reps) VALUES
     ('P015-AER-v1', 'aerobic', 'Cardio', 'NuStep', 1, 'superseded', '2026-08-31', 1, 15, 108, 124, NULL, NULL, NULL),
     ('P015-AER-v2', 'aerobic', 'Cardio', 'NuStep', 2, 'active', '2026-09-14', 1, 20, 110, 126, NULL, NULL, NULL),
@@ -1112,7 +1112,7 @@ INSERT INTO patient_15.resistance (session_id, category, exercise, set_num, reps
     (5, 'Pull', 'Seated Row', 1, 10, 10.0, 1),
     (5, 'Pull', 'Seated Row', 2, 14, 10.0, 1),
     (5, 'Pull', 'Seated Row', 3, 10, 10.0, 1);
-INSERT INTO patient_15.emergency_contacts (name, relationship, phone) VALUES ('Jamie Generic', 'sibling', '613-555-0215');
+INSERT INTO patient_15.emergency_contacts (name, relationship, phone) VALUES ('Jamie Generic', 'sibling', '519-555-0215');
 INSERT INTO patient_15.conditions (condition_name, date_diagnosed, status) VALUES ('heart failure (stable)', '2020-07-10', 'active'), ('hypertension', '2021-08-10', 'active');
 INSERT INTO patient_15.medications (medication_name, dose, start_date, affects_heart_rate) VALUES ('metoprolol', '50 mg', '2022-04-01', TRUE), ('atorvastatin', '20 mg', '2022-04-01', FALSE);
 INSERT INTO patient_15.referrals (referring_doctor, referral_date, reason) VALUES ('Dr. P. Example', '2026-08-07', 'supervised exercise programme');
@@ -1120,7 +1120,7 @@ INSERT INTO patient_15.assessments (appt_id, assessment_date, systolic_bp, diast
 INSERT INTO patient_15.staff_notes (appt_id, author_staff_id, author_role, note_date, note_text) VALUES (3, 4, 'kinesiologist', '2026-10-15', 'Tolerated session well.'), (5, 1, 'kinesiologist', '2026-10-22', 'Discussed home exercise plan.');
 
 -- ==================== P016 Parker Typical (patient_16) ====================
-SELECT public.create_patient('P016', 'Parker', 'Typical', '1945-09-15', '613-555-0116', 'parker.typical@example.com', '26 Example Rd', 'Ottawa', 'ON', 'K1A 8F4', 'avoid overhead lifting', 60, 151);
+SELECT public.create_patient('P016', 'Parker', 'Typical', '1945-09-15', '519-555-0116', 'parker.typical@example.com', '26 Example Rd', 'Waterloo', 'ON', 'N2K 8F4', 'avoid overhead lifting', 60, 151);
 INSERT INTO patient_16.doses (dose_id, doses_type, category, exercise, dose_version, dose_status, created_date, approved_by_staff_id, duration_min, intensity_low_bpm, intensity_high_bpm, load_kg, dose_sets, reps) VALUES
     ('P016-AER-v1', 'aerobic', 'Cardio', 'seated stepper', 1, 'superseded', '2026-08-31', 2, 15, 94, 113, NULL, NULL, NULL),
     ('P016-AER-v2', 'aerobic', 'Cardio', 'seated stepper', 2, 'active', '2026-09-14', 3, 20, 96, 115, NULL, NULL, NULL),
@@ -1180,7 +1180,7 @@ INSERT INTO patient_16.resistance (session_id, category, exercise, set_num, reps
     (5, 'Pull', 'Seated Row', 1, 12, 10.5, 1),
     (5, 'Pull', 'Seated Row', 2, 10, 10.5, 1),
     (5, 'Pull', 'Seated Row', 3, 8, 10.5, 1);
-INSERT INTO patient_16.emergency_contacts (name, relationship, phone) VALUES ('Casey Typical', 'daughter', '613-555-0216');
+INSERT INTO patient_16.emergency_contacts (name, relationship, phone) VALUES ('Casey Typical', 'daughter', '519-555-0216');
 INSERT INTO patient_16.conditions (condition_name, date_diagnosed, status) VALUES ('hip fracture recovery', '2021-09-10', 'resolved'), ('atrial fibrillation', '2022-10-10', 'active');
 INSERT INTO patient_16.medications (medication_name, dose, start_date, affects_heart_rate) VALUES ('ramipril', '5 mg', '2022-05-01', FALSE);
 INSERT INTO patient_16.referrals (referring_doctor, referral_date, reason) VALUES ('Dr. Q. Example', '2026-08-06', 'supervised exercise programme');
@@ -1188,7 +1188,7 @@ INSERT INTO patient_16.assessments (appt_id, assessment_date, systolic_bp, diast
 INSERT INTO patient_16.staff_notes (appt_id, author_staff_id, author_role, note_date, note_text) VALUES (3, 1, 'kinesiologist', '2026-10-16', 'Discussed home exercise plan.'), (5, 2, 'physiotherapist', '2026-10-23', 'Tolerated session well.');
 
 -- ==================== P017 Devon Nominal (patient_17) ====================
-SELECT public.create_patient('P017', 'Devon', 'Nominal', '1938-02-26', '613-555-0117', 'devon.nominal@example.com', '27 Example Rd', 'Ottawa', 'ON', 'K2B 9G5', NULL, 63, 146);
+SELECT public.create_patient('P017', 'Devon', 'Nominal', '1938-02-26', '519-555-0117', 'devon.nominal@example.com', '27 Example Rd', 'Waterloo', 'ON', 'N2L 9G5', NULL, 63, 146);
 INSERT INTO patient_17.doses (dose_id, doses_type, category, exercise, dose_version, dose_status, created_date, approved_by_staff_id, duration_min, intensity_low_bpm, intensity_high_bpm, load_kg, dose_sets, reps) VALUES
     ('P017-AER-v1', 'aerobic', 'Cardio', 'recumbent bike', 1, 'superseded', '2026-08-31', 1, 15, 94, 111, NULL, NULL, NULL),
     ('P017-AER-v2', 'aerobic', 'Cardio', 'recumbent bike', 2, 'active', '2026-09-14', 2, 20, 96, 113, NULL, NULL, NULL),
@@ -1247,7 +1247,7 @@ INSERT INTO patient_17.resistance (session_id, category, exercise, set_num, reps
     (5, 'Pull', 'Seated Row', 1, 14, 11.0, 1),
     (5, 'Pull', 'Seated Row', 2, 8, 11.0, 1),
     (5, 'Pull', 'Seated Row', 3, 8, 11.0, 1);
-INSERT INTO patient_17.emergency_contacts (name, relationship, phone) VALUES ('Morgan Nominal', 'spouse', '613-555-0217');
+INSERT INTO patient_17.emergency_contacts (name, relationship, phone) VALUES ('Morgan Nominal', 'spouse', '519-555-0217');
 INSERT INTO patient_17.conditions (condition_name, date_diagnosed, status) VALUES ('osteoporosis', '2022-11-10', 'active'), ('hip fracture recovery', '2023-12-10', 'resolved');
 INSERT INTO patient_17.medications (medication_name, dose, start_date, affects_heart_rate) VALUES ('metformin', '500 mg', '2022-06-01', FALSE);
 INSERT INTO patient_17.referrals (referring_doctor, referral_date, reason) VALUES ('Dr. R. Example', '2026-08-05', 'supervised exercise programme');
@@ -1255,7 +1255,7 @@ INSERT INTO patient_17.assessments (appt_id, assessment_date, systolic_bp, diast
 INSERT INTO patient_17.staff_notes (appt_id, author_staff_id, author_role, note_date, note_text) VALUES (3, 2, 'physiotherapist', '2026-10-17', 'Reviewed technique; good form.'), (5, 3, 'clinical exercise physiologist', '2026-10-24', 'Reviewed technique; good form.');
 
 -- ==================== P018 Emerson Average (patient_18) ====================
-SELECT public.create_patient('P018', 'Emerson', 'Average', '1955-07-10', '613-555-0118', 'emerson.average@example.com', '28 Example Rd', 'Ottawa', 'ON', 'K1C 1B6', NULL, 66, 158);
+SELECT public.create_patient('P018', 'Emerson', 'Average', '1955-07-10', '519-555-0118', 'emerson.average@example.com', '28 Example Rd', 'Waterloo', 'ON', 'N2T 1B6', NULL, 66, 158);
 INSERT INTO patient_18.doses (dose_id, doses_type, category, exercise, dose_version, dose_status, created_date, approved_by_staff_id, duration_min, intensity_low_bpm, intensity_high_bpm, load_kg, dose_sets, reps) VALUES
     ('P018-AER-v1', 'aerobic', 'Cardio', 'treadmill', 1, 'superseded', '2026-08-31', 3, 15, 101, 119, NULL, NULL, NULL),
     ('P018-AER-v2', 'aerobic', 'Cardio', 'treadmill', 2, 'active', '2026-09-14', 2, 20, 103, 121, NULL, NULL, NULL),
@@ -1314,7 +1314,7 @@ INSERT INTO patient_18.resistance (session_id, category, exercise, set_num, reps
     (5, 'Pull', 'Seated Row', 1, 10, 12.0, 1),
     (5, 'Pull', 'Seated Row', 2, 12, 12.0, 1),
     (5, 'Pull', 'Seated Row', 3, 8, 12.0, 1);
-INSERT INTO patient_18.emergency_contacts (name, relationship, phone) VALUES ('Riley Average', 'sibling', '613-555-0218');
+INSERT INTO patient_18.emergency_contacts (name, relationship, phone) VALUES ('Riley Average', 'sibling', '519-555-0218');
 INSERT INTO patient_18.conditions (condition_name, date_diagnosed, status) VALUES ('coronary artery disease', '2023-01-10', 'active'), ('hypertension', '2024-02-10', 'active');
 INSERT INTO patient_18.medications (medication_name, dose, start_date, affects_heart_rate) VALUES ('metoprolol', '50 mg', '2022-07-01', TRUE), ('aspirin', '81 mg', '2022-07-01', FALSE);
 INSERT INTO patient_18.referrals (referring_doctor, referral_date, reason) VALUES ('Dr. S. Example', '2026-08-04', 'supervised exercise programme');
