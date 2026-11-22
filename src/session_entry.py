@@ -24,3 +24,16 @@ def add_session(participant_id, session, sets=None):
     else:
         db.session.rollback()
     return result
+
+
+def add_participant(row):
+    """Create one participant (and their own schema). Returns 'inserted' or a message."""
+    result = db.session.execute(
+        text("SELECT public.import_row('participants', CAST(:row AS jsonb))"),
+        {"row": json.dumps(row or {})},
+    ).scalar()
+    if result == "inserted":
+        db.session.commit()
+    else:
+        db.session.rollback()
+    return result

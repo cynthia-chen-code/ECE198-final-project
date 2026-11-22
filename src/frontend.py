@@ -27,8 +27,8 @@ except rq.exceptions.RequestException as e:
     st.stop()
 
 st.title("CCCare")
-tab_people, tab_sugg, tab_add, tab_import = st.tabs( ["Participants", "Suggestions", "Add session", "Import CSV"])
-
+tab_people, tab_sugg, tab_add, tab_new, tab_import = st.tabs(
+    ["Participants", "Suggestions", "Add session", "Add participant", "Import CSV"])
 # ---------------------------------------------------------------- Participants
 with tab_people:
     if not participants:
@@ -206,7 +206,55 @@ with tab_add:
                 except ValueError:
                     msg = f"Save failed: HTTP {r.status_code} - {r.text[:300]}"
                 st.error(msg)
-                
+
+# ------------------------------------------------------------ Add participant
+with tab_new:
+    ids = [int(p["participant_id"][1:]) for p in participants
+           if p["participant_id"][1:].isdigit()]
+    next_id = f"P{(max(ids) + 1 if ids else 1):03d}"
+
+    if "added_msg" in st.session_state:
+        st.success(st.session_state.pop("added_msg"))
+    with st.form("add_participant_form", clear_on_submit=True):
+        c1, c2 = st.columns(2)
+        new_id = c1.text_input("Participant ID", value=next_id)
+        dob = c2.date_input("Date of birth", value=date(1950, 1, 1),
+                            min_value=date(1900, 1, 1), max_value=date.today())
+        c1, c2 = st.columns(2)
+        first_name = c1.text_input("First name")
+        last_name = c2.text_input("Last name")
+        c1, c2 = st.columns(2)
+        phone = c1.text_input("Phone")
+        email = c2.text_input("Email")
+        street = st.text_input("Street")
+        c1, c2, c3 = st.columns(3)
+        city = c1.text_input("City", value="Waterloo")
+        province = c2.text_input("Province", value="ON")
+        postal_code = c3.text_input("Postal code")
+        limitations = st.text_area("Limitations (anything the exercise team should know)")
+        c1, c2 = st.columns(2)
+        resting_hr = c1.number_input("Resting heart rate", min_value=30, max_value=120, value=70, step=1)
+        max_hr = c2.number_input("Max heart rate", min_value=80, max_value=240, value=150, step=1)
+        add_clicked = st.form_submit_button("Add participant")
+
+    if add_clicked:
+        row = {"participant_id": new_id.strip(), "first_name": first_name.strip(),
+               "last_name": last_name.strip(), "date_of_birth": str(dob),
+               "phone": phone or None, "email": email or None, "street": street or None,
+               "city": city or None, "province": province or None,
+               "postal_code": postal_code or None, "limitations": limitations or None,
+               "resting_hr": int(resting_hr), "max_hr": int(max_hr)}
+        r = rq.post(f"{API_URL}/api/participants", json=row, timeout=30)
+        if r.ok:
+            st.session_state["added_msg"] = f"{row['first_name']} {row['last_name']} added as {row['participant_id']}."
+            st.rerun()
+        else:
+            try:
+                msg = r.json().get("error", f"Save failed: {r.status_code}")
+            except ValueError:
+                msg = f"Save failed: HTTP {r.status_code} - {r.text[:300]}"
+            st.error(msg)
+               
 # ---------------------------------------------------------------------- Import
 with tab_import:
     st.caption("Import in this order: participants, doses, appointments, sessions, resistance.")
