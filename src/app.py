@@ -1,5 +1,7 @@
+import io
 from flask import Flask, request, jsonify
 from getdb import db, DATABASE_URI
+from csv_import import import_csv, IMPORT_ORDER
 
 app = Flask(__name__)
 app.config["SQLALCHEMY_DATABASE_URI"] = DATABASE_URI
@@ -58,33 +60,22 @@ def save_bulk():
     db.session.commit()
     return {"saved": len(keep_ids)}
 
-@app.post("/api/import")
-def import_csv():
-    file = request.files.get("file")
-    if file is None or not file.filename.lower().endswith(".csv"):
+@app.post("/api/import/<kind>")
+def api_import(kind):
+    if kind not in IMPORT_ORDER:
+        return jsonify(error=f"kind must be one of {IMPORT_ORDER}"), 400
+    f = request.files.get("file")
+    if f is None or not f.filename.lower().endswith(".csv"):
         return jsonify(error="Please upload a .csv file"), 400
-
     try:
-        df = pd.read_csv(file)
-    except Exception:
-        return jsonify(error="Could not read the CSV file"), 400
-
-    if "username" not in df.columns:
-        return jsonify(error="CSV needs a 'username' column"), 400
-
-    names = (
-        df["username"].dropna().astype(str).str.strip().loc[lambda s: s != ""]
-    )
-    existing = {u.username for u in db.session.execute(db.select(User)).scalars()}
-
-    added = 0
-    for name in names.drop_duplicates():
-        if name not in existing:
-            db.session.add(User(username=name))
-            added += 1
-
-    db.session.commit()
-    return jsonify(imported=added)
+        text_data = f.read().decode("utf-8-sig")
+        stream = io.StringIO(text_data, newline="")
+        return jsonify(import_csv(kind, stream))
+    except UnicodeDecodeError:
+        return jsonify(error="File must be UTF-8 encoded"), 400
+    except Exception as e:
+        db.session.rollback()
+        return jsonify(error=f"Import failed: {e}"), 500
 
 if __name__ == "__main__":
     app.run(debug=True, port=5001)

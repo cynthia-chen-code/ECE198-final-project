@@ -45,7 +45,7 @@ def import_csv(kind, file_obj):
         ).scalar()
         if outcome == "inserted":
             result["inserted"] += 1
-        elif outcome.startswith("skipped"):
+        elif (outcome or "").startswith("skipped"):
             result["skipped"] += 1
         else:
             result["errors"].append(f"{kind}.csv row {row_number}: {outcome.removeprefix('error: ')}")

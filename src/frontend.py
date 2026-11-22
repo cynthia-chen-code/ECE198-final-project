@@ -6,11 +6,6 @@ API_URL = "http://127.0.0.1:5001"
 
 st.set_page_config(page_title="CCCare", layout="wide")
 
-st.divider()
-st.subheader("Import CSV")
-
-uploaded = st.file_uploader("Choose a CSV file", type=["csv"])
-
 @st.cache_data(ttl=10)
 def load_data():
     r = rq.get(f"{API_URL}/api/data", timeout=10)
@@ -36,7 +31,7 @@ except rq.exceptions.RequestException as e:
 
 if df.empty:
     st.info("No users yet. Add a row in the table below and click Save changes.")
-    name = "Your"
+    name = "Default"
 else:
     users = df.to_dict("records")
     choice = st.sidebar.selectbox(
@@ -79,6 +74,13 @@ if col2.button("Refresh"):
 
 # 3. CSV import
 
+st.header("Import CSV")
+kind = st.selectbox(
+    "Which table?",
+    ["participants", "doses", "appointments", "sessions", "resistance"],
+)
+uploaded = st.file_uploader("Choose a CSV file", type=["csv"], key=f"upload-{kind}")
+
 if uploaded is not None:
     preview = pd.read_csv(uploaded)
     st.write(f"{len(preview)} rows found")
@@ -86,14 +88,16 @@ if uploaded is not None:
 
     if st.button("Import"):
         uploaded.seek(0)
-        resp = rq.post(
-            f"{API_URL}/api/import",
+        r = rq.post(
+            f"{API_URL}/api/import/{kind}",
             files={"file": (uploaded.name, uploaded, "text/csv")},
-            timeout=60,
+            timeout=120,
         )
-        if resp.ok:
-            st.cache_data.clear()
-            st.success(f"Imported {resp.json()['imported']} rows")
-            st.rerun()
+        if r.ok:
+            res = r.json()
+            st.success(f"{res['inserted']} inserted, {res['skipped']} skipped, "
+                       f"{len(res['errors'])} errors")
+            for msg in res["errors"][:20]:
+                st.warning(msg)
         else:
-            st.error(resp.json().get("error", resp.text))
+            st.error(r.json().get("error", r.text))
