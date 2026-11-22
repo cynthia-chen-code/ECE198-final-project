@@ -59,9 +59,15 @@ def api_participant_detail(participant_id):
             appts = [{"when": str(a.appt_datetime), "type": a.appt_type}
                      for a in upcoming_appointments()]
             pending = len(pending_suggestions())
+            resistance = [{"date": str(s.session_date), "category": r.category,
+                           "exercise": r.exercise, "set": r.set_num,
+                           "reps": r.reps_completed, "load_kg": num(r.load_kg),
+                           "form_ok": r.form_ok}
+                          for s in recent_sessions(limit=10)
+                          for r in sorted(s.resistance_sets, key=lambda x: (x.exercise or "", x.set_num or 0))]            
     except ValueError:
         return jsonify(error="participant not found"), 404
-    return jsonify(participant=info, doses=doses, sessions=sessions,
+    return jsonify(participant=info, doses=doses, sessions=sessions, resistance=resistance,
                    appointments=appts, pending_suggestions=pending)
 
 
@@ -141,9 +147,9 @@ def api_add_session(participant_id):
     """Body: {"session": {session_date, equipment, minutes_done, ...}, "sets": [{exercise, ...}, ...]}"""
     body = request.get_json(silent=True) or {}
     result = add_session(participant_id, body.get("session") or {}, body.get("sets") or [])
-    if result != "inserted":
+    if result not in ("inserted", "sets added"):
         return jsonify(error=result.removeprefix("error: ")), 400
-    return jsonify(ok=True), 201
+    return jsonify(ok=True, result=result), 201
 
 
 @app.post("/api/participants")
