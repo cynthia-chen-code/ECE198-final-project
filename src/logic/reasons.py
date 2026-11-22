@@ -1,36 +1,35 @@
 """
-
-what this file does
-- decides which rules occur and rewrites suggestions as reasons
-- the reason is what CEP reads before approaving dosages, so numbers are needed
-    - sessions, dates looked at, actual numbers, threshold and proposed change are included
+What this file does
+- Rewrites each rule's short reason into the detailed text the CEP reads before
+  approving a dose change, with sessions, dates, actual numbers, threshold and
+  proposed change.
 - Example (R-1):
-        "In the last 3 sessions (Nov 1, Nov 3 and Nov 5) P001 spent 25, 17 and
-         17 of 20 prescribed minutes below the target zone (111–131 bpm), with
-         effort 4. Threshold: at least 40% below the zone in every session.
-         The workload may be too easy. Suggest raising the zone to 116–136 bpm."
-
+    "In the last 3 sessions (Nov 1, Nov 3 and Nov 5) P001 spent 25, 17 and
+     17 of 20 prescribed minutes below the target zone (111-131 bpm), with
+     effort 4. Threshold: at least 40% below the zone in every session.
+     The workload may be too easy. Suggest raising the zone to 116-136 bpm."
 """
-
 
 import rulemaking
 
-#PART 2 - FORMATTING HELP HELPER FUNCTIONS 
+
+# ---------------------------------------------------------------------------
+# Formatting helpers
+# ---------------------------------------------------------------------------
 
 def patient_label(participant):
-    ##The participant's ID, e.g. "P001". getattr(..., default) avoids a crash
-    ##if the object has no participant_id (like some fake test data)."""
+    """The participant's ID, e.g. "P001". Falls back safely if it's missing."""
     return getattr(participant, "participant_id", None) or "The participant"
 
 
 def format_number(value):
-    #20.0 -> "20", 12.5 -> "12.5", None -> "?" (so missing data is visible)."""
+    """20.0 -> "20", 12.5 -> "12.5", None -> "?" (so missing data is visible)."""
     number = rulemaking.to_float(value)
     return "?" if number is None else f"{number:g}"
 
 
 def join_in_english(items):
-    #["a"] -> "a"   ["a", "b"] -> "a and b"   ["a", "b", "c"] -> "a, b and c" """
+    """["a"] -> "a"; ["a","b"] -> "a and b"; ["a","b","c"] -> "a, b and c"."""
     items = [str(item) for item in items]
     if len(items) <= 1:
         return "".join(items)
@@ -39,49 +38,43 @@ def join_in_english(items):
 
 def say_once_if_all_same(values):
     formatted_values = [format_number(value) for value in values]
-    if len(set(formatted_values)) == 1:                 # a set keeps unique values only
+    if len(set(formatted_values)) == 1:
         return formatted_values[0]
     return join_in_english(formatted_values)
 
 
 def format_day(day):
-    #date(2026, 11, 3) -> "Nov 3"   (%b = short month name)"""
+    """date(2026, 11, 3) -> "Nov 3"."""
     return f"{day:%b} {day.day}"
 
 
 def format_session_dates(sessions_oldest_first):
-#list of sessions
     return join_in_english(format_day(session.session_date) for session in sessions_oldest_first)
 
 
 def format_zone(low_bpm, high_bpm):
-    #100, 120 -> "100–120 bpm" (en dash, like the spec's example)"""
-    return f"{low_bpm}–{high_bpm} bpm"
+    """100, 120 -> "100-120 bpm" (en dash)."""
+    return f"{low_bpm}\u2013{high_bpm} bpm"
 
 
 def oldest_first(newest_first_list, how_many):
-    #Take the newest `how_many` items and flip them into time order (oldest -> newest),
-    #which reads more naturally in a sentence."""
+    """Take the newest `how_many` items and flip them into time order."""
     return list(reversed(newest_first_list[:how_many]))
 
 
-#PART 2 - ONE REASION BUILDER FOR EACH RULE
-# Each builder gets:
-#   suggestion    the dict rulemaking.py returned (has proposed_change, target_dose_id)
-#   patient_data  a dict with the same data the rules saw:
-#                 "participant", "sessions", "appointments",
-#                 "aerobic_dose", "resistance_doses"
-# and returns the new reason text. Thresholds come from rulemaking.py's
-# constants, so if a threshold changes there, the reason text follows.
-# =============================================================================
-
+# ---------------------------------------------------------------------------
+# One reason builder per rule.
+# Each gets: suggestion (dict from rulemaking) and patient_data (dict with
+# "participant", "sessions", "appointments", "aerobic_dose", "resistance_doses").
+# Thresholds come from rulemaking's constants, so the text follows them.
+# ---------------------------------------------------------------------------
 
 def reason_r1_aerobic_too_easy(suggestion, patient_data):
     rm = rulemaking
     sessions = oldest_first(patient_data["sessions"], rm.TOO_EASY_SESSIONS_TO_CHECK)
-    change = suggestion["proposed_change"]              # the numbers the rule calculated
+    change = suggestion["proposed_change"]
     return (
-         f"In the last {rm.TOO_EASY_SESSIONS_TO_CHECK} sessions ({format_session_dates(sessions)}) "
+        f"In the last {rm.TOO_EASY_SESSIONS_TO_CHECK} sessions ({format_session_dates(sessions)}) "
         f"{patient_label(patient_data['participant'])} spent "
         f"{join_in_english(format_number(s.min_below_zone) for s in sessions)} of "
         f"{say_once_if_all_same(s.prescribed_min for s in sessions)} prescribed minutes below the "
@@ -91,6 +84,7 @@ def reason_r1_aerobic_too_easy(suggestion, patient_data):
         f"The workload may be too easy. Suggest raising the zone to "
         f"{format_zone(change['intensity_low_bpm']['to'], change['intensity_high_bpm']['to'])}."
     )
+
 
 def reason_r2_aerobic_too_hard(suggestion, patient_data):
     rm = rulemaking
@@ -108,6 +102,7 @@ def reason_r2_aerobic_too_hard(suggestion, patient_data):
         f"The workload may be too hard. Suggest lowering the zone to "
         f"{format_zone(change['intensity_low_bpm']['to'], change['intensity_high_bpm']['to'])}."
     )
+
 
 def reason_r3_aerobic_progress(suggestion, patient_data):
     rm = rulemaking
@@ -144,22 +139,6 @@ def reason_r4_safety_pain(suggestion, patient_data):
         f"Safety flag: no dose change; review the pain with the participant before the next session."
     )
 
-def reason_r4_safety_pain(suggestion, patient_data):
-    rm = rulemaking
-    sessions = oldest_first(patient_data["sessions"], rm.PAIN_SESSIONS_TO_CHECK)
-    painful_descriptions = [
-        f"pain {s.pain}/10 at {s.pain_location or 'an unspecified location'} "
-        f"on {format_day(s.session_date)} after completing {format_number(s.minutes_done)} of "
-        f"{format_number(s.prescribed_min)} prescribed minutes"
-        for s in sessions
-        if s.pain is not None and s.pain >= rm.PAIN_FLAG_THRESHOLD
-    ]
-    return (
-        f"{patient_label(patient_data['participant'])} reported {join_in_english(painful_descriptions)}. "
-        f"Threshold: pain {rm.PAIN_FLAG_THRESHOLD}/10 or more in either of the last "
-        f"{rm.PAIN_SESSIONS_TO_CHECK} sessions ({format_session_dates(sessions)}). "
-        f"Safety flag: no dose change; review the pain with the participant before the next session."
-    )
 
 def reason_r5_participant_request(suggestion, patient_data):
     rm = rulemaking
@@ -167,7 +146,7 @@ def reason_r5_participant_request(suggestion, patient_data):
     quoted_requests = [
         f'on {format_day(s.session_date)}: "{(s.participant_request or "").strip()}"'
         for s in sessions
-        if (s.participant_request or "").strip()        # skip empty / whitespace-only
+        if (s.participant_request or "").strip()
     ]
     return (
         f"{patient_label(patient_data['participant'])} made a request {'; '.join(quoted_requests)}. "
@@ -188,26 +167,25 @@ def reason_r6_missed_sessions(suggestion, patient_data):
         f"Flag for follow-up: no dose change; contact the participant."
     )
 
+
 def reason_r7_load_progression(suggestion, patient_data):
     rm = rulemaking
-    # RULE 7 can fire once per exercise; target_dose_id tells us which exercise this one is.
+    # RULE 7 can fire once per exercise; target_dose_id says which one this is.
     dose = next(d for d in patient_data["resistance_doses"]
                 if d.dose_id == suggestion["target_dose_id"])
 
-    # Find that exercise's last 2 sessions again (same search as RULE 7).
-    sessions_with_exercise = []                         # (session, its sets) pairs, newest first
+    # Find that exercise's last sessions again (same search as RULE 7).
+    sessions_with_exercise = []                  # (session, its sets), newest first
     for session in patient_data["sessions"]:
         sets = [r for r in session.resistance_sets if rm.names_match(r.exercise, dose.exercise)]
         if sets:
             sessions_with_exercise.append((session, sets))
         if len(sessions_with_exercise) == rm.LOAD_PROGRESSION_SESSIONS_TO_CHECK:
             break
-    sessions_with_exercise.reverse()                    # oldest first for the sentence
+    sessions_with_exercise.reverse()             # oldest first for the sentence
 
-
-    
     load = suggestion["proposed_change"]["load_kg"]
-    increase_kg = rulemaking.to_float(load["to"]) - rulemaking.to_float(load["from"])
+    increase_kg = rm.to_float(load["to"]) - rm.to_float(load["from"])
     return (
         f"In its last {rm.LOAD_PROGRESSION_SESSIONS_TO_CHECK} sessions "
         f"({format_session_dates(session for session, _ in sessions_with_exercise)}) "
@@ -244,7 +222,8 @@ def reason_r8_new_exercises(suggestion, patient_data):
         f"load (rounded to 0.5 kg): {'; '.join(swap_descriptions)}."
     )
 
-#Look-up table: rule_name -> the function that writes its reason.
+
+# Look-up table: rule_name -> the function that writes its reason.
 REASON_BUILDERS = {
     "aerobic_too_easy": reason_r1_aerobic_too_easy,
     "aerobic_too_hard": reason_r2_aerobic_too_hard,
@@ -255,4 +234,3 @@ REASON_BUILDERS = {
     "load_progression": reason_r7_load_progression,
     "new_exercises": reason_r8_new_exercises,
 }
-
