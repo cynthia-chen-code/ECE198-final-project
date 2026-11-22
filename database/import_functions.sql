@@ -172,8 +172,10 @@ $fn$;
 --         '{"session_date": "2026-11-20", "equipment": "NuStep", "minutes_done": 30, "effort": 6, "pain": 0}',
 --         '[{"category": "Push", "exercise": "Chest Press", "set_num": 1, "reps_completed": 12, "load_kg": 12.5, "form_ok": 1}]');
 --
--- Returns 'inserted' or 'error: <clear message>'. It is all-or-nothing: if the session or ANY
--- set is rejected, nothing is saved. Set numbers may be left out; they are then counted per
+-- Returns 'inserted', 'sets added' or 'error: <clear message>'. It is all-or-nothing: if the
+-- session or ANY set is rejected, nothing is saved. If the patient already has a session on that
+-- date (for example the heart-rate monitor saved the cardio part) and sets are given, the sets
+-- are ADDED to that session and the other session fields are left as they are ('sets added'). Set numbers may be left out; they are then counted per
 -- exercise (1, 2, 3...) in the order given. It uses import_row, so it applies the same checks.
 -- =====================================================================
 CREATE OR REPLACE FUNCTION public.add_session(
@@ -192,6 +194,8 @@ DECLARE
     ex     TEXT;
     seen   JSONB := '{}'::jsonb;     -- exercise -> sets counted so far
     k      INTEGER;
+    sch    TEXT;
+    existing BOOLEAN := false;       -- true when the session was already there
 BEGIN
     IF d IS NULL THEN
         RETURN 'error: session_date is required';
@@ -204,8 +208,18 @@ BEGIN
         r := public.import_row('sessions',
                  p_session || jsonb_build_object('participant_id', p_participant_id));
         IF r LIKE 'skipped%' THEN
-            RAISE EXCEPTION '%', 'error: ' || p_participant_id || ' already has a session on ' || d
-                USING ERRCODE = 'ZZ002';
+            IF jsonb_array_length(coalesce(p_sets, '[]'::jsonb)) = 0 THEN
+                RAISE EXCEPTION '%', 'error: ' || p_participant_id || ' already has a session on ' || d
+                    USING ERRCODE = 'ZZ002';
+            END IF;
+            -- add the sets to the existing session; keep numbering after the sets already saved
+            existing := true;
+            SELECT schema_name INTO sch FROM public.participants WHERE participant_id = p_participant_id;
+            EXECUTE format('SELECT coalesce(jsonb_object_agg(exercise, mx), ''{}''::jsonb)
+                            FROM (SELECT rr.exercise, max(rr.set_num) AS mx
+                                  FROM %I.resistance rr JOIN %I.sessions ss ON ss.session_id = rr.session_id
+                                  WHERE ss.session_date = $1::DATE GROUP BY rr.exercise) t', sch, sch)
+                INTO seen USING d;
         ELSIF r <> 'inserted' THEN
             RAISE EXCEPTION '%', r USING ERRCODE = 'ZZ002';
         END IF;
@@ -231,7 +245,7 @@ BEGIN
             RETURN SQLERRM;
     END;
 
-    RETURN 'inserted';
+    RETURN CASE WHEN existing THEN 'sets added' ELSE 'inserted' END;
 EXCEPTION
     WHEN OTHERS THEN
         RETURN 'error: ' || SQLERRM;

@@ -12,14 +12,14 @@ from models import db
 
 
 def add_session(participant_id, session, sets=None):
-    """Returns "inserted", or "error: <clear message>" (nothing saved)."""
+    """Returns "inserted", "sets added", or "error: <clear message>" (nothing saved)."""
     result = db.session.execute(
         text("SELECT public.add_session(:pid, CAST(:session AS jsonb), CAST(:sets AS jsonb))"),
         {"pid": participant_id,
          "session": json.dumps(session or {}),
          "sets": json.dumps(sets or [])},
     ).scalar()
-    if result == "inserted":
+    if result in ("inserted", "sets added"):
         db.session.commit()
     else:
         db.session.rollback()

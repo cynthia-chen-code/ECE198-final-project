@@ -80,6 +80,12 @@ with tab_people:
         else:
             st.caption("No sessions yet.")
 
+        st.markdown("**Resistance sets (last 10 sessions)**")
+        if detail.get("resistance"):
+            st.dataframe(pd.DataFrame(detail["resistance"]), hide_index=True, width="stretch")
+        else:
+            st.caption("No resistance sets yet.")  
+                  
         st.markdown("**Upcoming appointments**")
         if detail["appointments"]:
             st.dataframe(pd.DataFrame(detail["appointments"]), hide_index=True, width="stretch")
@@ -154,7 +160,8 @@ with tab_add:
             pain_location = st.text_input("Pain location (if any)")
             request_text = st.text_area("Anything the participant asked for?")
 
-            st.markdown("**Resistance sets** (leave empty if none)")
+            st.caption("If this participant already has a session on this date (for example from the "
+                       "heart-rate monitor), the sets are added to that session.")
             sets_df = st.data_editor(
                 pd.DataFrame({"category": pd.Series(dtype="str"),
                               "exercise": pd.Series(dtype="str"),
@@ -199,7 +206,11 @@ with tab_add:
             r = rq.post(f"{API_URL}/api/participants/{pid_add}/sessions",
                         json={"session": session, "sets": sets}, timeout=30)
             if r.ok:
-                st.success("Session saved. Go to the Participants tab to see it.")
+                if r.json().get("result") == "sets added":
+                    st.success("Added the resistance sets to the existing session for that date. "
+                               "The other fields in the form were not changed.")
+                else:
+                    st.success("Session saved. Go to the Participants tab to see it.")
             else:
                 try:
                     msg = r.json().get("error", f"Save failed: {r.status_code}")
