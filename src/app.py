@@ -10,7 +10,8 @@ from models import (app, db, Suggestion, patient_schema, list_patients,
                     active_doses, recent_sessions, upcoming_appointments,
                     pending_suggestions)
 from csv_import import import_csv, IMPORT_ORDER
-from session_entry import add_session, add_participant
+from session_entry import (add_session, add_participant, schedule_appointment,
+                           change_appointment_status, get_appointments)
 from logic.run_rules import run_rules_for_all_patients, as_of_date
 
 
@@ -161,6 +162,34 @@ def api_add_participant():
     if result != "inserted":
         return jsonify(error=result.split(": ", 1)[-1]), 400
     return jsonify(ok=True, participant_id=body.get("participant_id")), 201
+
+@app.get("/api/participants/<participant_id>/appointments")
+def api_list_appointments(participant_id):
+    rows = get_appointments(participant_id)
+    if rows is None:
+        return jsonify(error="participant not found"), 404
+    return jsonify(data=rows)
+
+
+@app.post("/api/participants/<participant_id>/appointments")
+def api_schedule_appointment(participant_id):
+    """Body: {"appt_datetime": "2026-12-01 10:00", "appt_type": "training", "appt_status": "scheduled"}"""
+    body = request.get_json(silent=True) or {}
+    result = schedule_appointment(participant_id, body.get("appt_datetime"),
+                                  body.get("appt_type"), body.get("appt_status") or "scheduled")
+    if result != "inserted":
+        return jsonify(error=result.split(": ", 1)[-1]), 400
+    return jsonify(ok=True), 201
+
+
+@app.post("/api/participants/<participant_id>/appointments/<int:appt_id>/status")
+def api_appointment_status(participant_id, appt_id):
+    """Body: {"status": "attended"}  (attended, missed, cancelled or scheduled)"""
+    body = request.get_json(silent=True) or {}
+    result = change_appointment_status(participant_id, appt_id, body.get("status"))
+    if result != "updated":
+        return jsonify(error=result.removeprefix("error: ")), 400
+    return jsonify(ok=True)
 
 if __name__ == "__main__":
     app.run(debug=True, port=5001)

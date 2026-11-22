@@ -1,5 +1,5 @@
 import os
-from datetime import date
+from datetime import date, time
 import pandas as pd
 import requests as rq
 import streamlit as st
@@ -27,8 +27,8 @@ except rq.exceptions.RequestException as e:
     st.stop()
 
 st.title("CCCare")
-tab_people, tab_sugg, tab_add, tab_new, tab_import = st.tabs(
-    ["Participants", "Suggestions", "Add session", "Add participant", "Import CSV"])
+tab_people, tab_sugg, tab_add, tab_new, tab_appt, tab_import = st.tabs(
+    ["Participants", "Suggestions", "Add session", "Add participant", "Appointments", "Import CSV"])
 # ---------------------------------------------------------------- Participants
 with tab_people:
     if not participants:
@@ -85,7 +85,7 @@ with tab_people:
             st.dataframe(pd.DataFrame(detail["resistance"]), hide_index=True, width="stretch")
         else:
             st.caption("No resistance sets yet.")  
-                  
+
         st.markdown("**Upcoming appointments**")
         if detail["appointments"]:
             st.dataframe(pd.DataFrame(detail["appointments"]), hide_index=True, width="stretch")
@@ -265,7 +265,77 @@ with tab_new:
             except ValueError:
                 msg = f"Save failed: HTTP {r.status_code} - {r.text[:300]}"
             st.error(msg)
-               
+        
+# ---------------------------------------------------------------- Appointments
+with tab_appt:
+    by_id_ap = {p["participant_id"]: p for p in participants}
+    if not by_id_ap:
+        st.info("No participants yet.")
+    else:
+        pid_ap = st.selectbox(
+            "Participant", list(by_id_ap), key="appt_pid",
+            format_func=lambda i: f"{by_id_ap[i]['full_name']} ({i})")
+
+        if "appt_msg" in st.session_state:
+            st.success(st.session_state.pop("appt_msg"))
+
+        try:
+            appts = api_get(f"/api/participants/{pid_ap}/appointments")["data"]
+        except rq.exceptions.RequestException as e:
+            st.error(f"Could not load appointments: {e}")
+            appts = []
+
+        st.markdown("**Schedule a new appointment**")
+        with st.form("schedule_appt_form", clear_on_submit=True):
+            c1, c2, c3 = st.columns(3)
+            appt_date = c1.date_input("Date", value=date.today())
+            appt_time = c2.time_input("Time", value=time(10, 0))
+            appt_type = c3.selectbox("Type", ["training", "assessment"])
+            schedule_clicked = st.form_submit_button("Schedule")
+        if schedule_clicked:
+            r = rq.post(f"{API_URL}/api/participants/{pid_ap}/appointments",
+                        json={"appt_datetime": f"{appt_date} {appt_time.strftime('%H:%M')}",
+                              "appt_type": appt_type}, timeout=30)
+            if r.ok:
+                st.session_state["appt_msg"] = f"Scheduled a {appt_type} on {appt_date} at {appt_time.strftime('%H:%M')}."
+                st.rerun()
+            else:
+                try:
+                    st.error(r.json().get("error", f"Save failed: {r.status_code}"))
+                except ValueError:
+                    st.error(f"Save failed: HTTP {r.status_code} - {r.text[:300]}")
+
+        st.markdown("**Appointments (newest first)**")
+        if appts:
+            st.dataframe(pd.DataFrame(appts)[["appt_id", "when", "appt_type", "appt_status"]]
+                         .rename(columns={"appt_id": "ID", "when": "When", "appt_type": "Type",
+                                          "appt_status": "Status"}),
+                         hide_index=True, width="stretch")
+
+            st.markdown("**Mark an appointment**")
+            with st.form("appt_status_form", clear_on_submit=True):
+                c1, c2 = st.columns([3, 1])
+                chosen = c1.selectbox(
+                    "Appointment", [a["appt_id"] for a in appts],
+                    format_func=lambda i: next(
+                        f"{a['when']}  {a['appt_type']}  (now: {a['appt_status']})"
+                        for a in appts if a["appt_id"] == i))
+                new_status = c2.selectbox("New status", ["attended", "missed", "cancelled", "scheduled"])
+                status_clicked = st.form_submit_button("Update status")
+            if status_clicked:
+                r = rq.post(f"{API_URL}/api/participants/{pid_ap}/appointments/{chosen}/status",
+                            json={"status": new_status}, timeout=30)
+                if r.ok:
+                    st.session_state["appt_msg"] = f"Appointment marked {new_status}."
+                    st.rerun()
+                else:
+                    try:
+                        st.error(r.json().get("error", f"Save failed: {r.status_code}"))
+                    except ValueError:
+                        st.error(f"Save failed: HTTP {r.status_code} - {r.text[:300]}")
+        else:
+            st.caption("No appointments yet.")
+                           
 # ---------------------------------------------------------------------- Import
 with tab_import:
     st.caption("Import in this order: participants, doses, appointments, sessions, resistance.")
