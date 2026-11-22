@@ -19,3 +19,4 @@ DROP FUNCTION IF EXISTS public.create_patient(TEXT, TEXT, TEXT, DATE, TEXT, TEXT
 DROP FUNCTION IF EXISTS public.drop_patient(TEXT);
 DROP FUNCTION IF EXISTS public.dose_registry_sync();
 DROP FUNCTION IF EXISTS public.import_row(TEXT, JSONB);
+DROP FUNCTION IF EXISTS public.add_session(TEXT, JSONB, JSONB);
