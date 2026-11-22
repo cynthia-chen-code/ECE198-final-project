@@ -311,3 +311,307 @@ EXCEPTION
         RETURN 'error: ' || SQLERRM;
 END;
 $fn$;
+
+
+-- =====================================================================
+-- STAFF
+--     SELECT public.add_staff('{"first_name": "Sam", "last_name": "Lee", "role": "kinesiologist", "email": "sam@example.com"}');
+--     SELECT public.list_staff();                  -- all staff as JSON (list_staff(true) = active only)
+--     SELECT public.set_staff_active(5, false);    -- deactivate (staff are never deleted: old records point to them)
+-- =====================================================================
+CREATE OR REPLACE FUNCTION public.add_staff(p_row JSONB)
+RETURNS TEXT
+LANGUAGE plpgsql
+AS $fn$
+DECLARE
+    cname TEXT;
+BEGIN
+    IF NULLIF(trim(p_row ->> 'first_name'), '') IS NULL OR NULLIF(trim(p_row ->> 'last_name'), '') IS NULL THEN
+        RETURN 'error: first name and last name are required';
+    END IF;
+    INSERT INTO public.staff (first_name, last_name, role, email, phone)
+    VALUES (trim(p_row ->> 'first_name'), trim(p_row ->> 'last_name'),
+            NULLIF(trim(p_row ->> 'role'), ''), NULLIF(trim(p_row ->> 'email'), ''),
+            NULLIF(trim(p_row ->> 'phone'), ''));
+    RETURN 'inserted';
+EXCEPTION
+    WHEN unique_violation THEN
+        GET STACKED DIAGNOSTICS cname = CONSTRAINT_NAME;
+        RETURN 'error: ' || CASE cname
+            WHEN 'staff_email_uniq'     THEN 'a staff member with that email already exists'
+            WHEN 'staff_name_role_uniq' THEN 'a staff member with that name and role already exists'
+            ELSE 'that staff member already exists'
+        END;
+    WHEN OTHERS THEN
+        RETURN 'error: ' || SQLERRM;
+END;
+$fn$;
+
+
+CREATE OR REPLACE FUNCTION public.list_staff(p_active_only BOOLEAN DEFAULT FALSE)
+RETURNS JSONB
+LANGUAGE sql
+AS $fn$
+    SELECT coalesce(jsonb_agg(jsonb_build_object(
+               'staff_id', staff_id, 'name', first_name || ' ' || last_name, 'role', role,
+               'email', email, 'phone', phone, 'is_active', is_active)
+               ORDER BY last_name, first_name), '[]'::jsonb)
+    FROM public.staff
+    WHERE NOT p_active_only OR is_active;
+$fn$;
+
+
+CREATE OR REPLACE FUNCTION public.set_staff_active(p_staff_id INTEGER, p_active BOOLEAN)
+RETURNS TEXT
+LANGUAGE plpgsql
+AS $fn$
+DECLARE
+    n INTEGER;
+BEGIN
+    UPDATE public.staff SET is_active = p_active WHERE staff_id = p_staff_id;
+    GET DIAGNOSTICS n = ROW_COUNT;
+    IF n = 0 THEN
+        RETURN 'error: no staff member with id ' || coalesce(p_staff_id::TEXT, '(none)');
+    END IF;
+    RETURN 'updated';
+END;
+$fn$;
+
+
+-- =====================================================================
+-- DOSES (the prescription)
+--
+--     SELECT public.list_doses('P001');          -- the active doses as JSON  (list_doses('P001', true) = with history)
+--     SELECT public.set_dose('P001', '{"doses_type": "resistance", "category": "Push", "exercise": "Chest Press",
+--                                      "load_kg": 12, "approved_by_staff_id": 3}');
+--
+-- set_dose never edits a dose in place. If the patient already has an ACTIVE dose for that
+-- type + category + exercise, the old one becomes 'superseded' and a new version (version + 1) is
+-- created with the values you pass; values you leave out are copied from the old version.
+-- If there is no active dose yet, a new one (version 1, or next free version) is created.
+-- Returns 'created', 'updated (version N)' or 'error: <clear message>'. Nothing is saved on error.
+-- =====================================================================
+CREATE SEQUENCE IF NOT EXISTS public.dose_id_seq;
+
+CREATE OR REPLACE FUNCTION public.list_doses(p_participant_id TEXT, p_history BOOLEAN DEFAULT FALSE)
+RETURNS JSONB
+LANGUAGE plpgsql
+AS $fn$
+DECLARE
+    sch TEXT;
+    res JSONB;
+BEGIN
+    SELECT schema_name INTO sch FROM public.participants WHERE participant_id = p_participant_id;
+    IF sch IS NULL THEN
+        RETURN NULL;
+    END IF;
+    EXECUTE format('SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY t.doses_type, t.exercise, t.dose_version DESC), ''[]''::jsonb)
+                    FROM (SELECT d.dose_id, d.doses_type, d.category, d.exercise, d.dose_version, d.dose_status,
+                                 d.created_date::TEXT AS created_date, d.duration_min, d.intensity_low_bpm,
+                                 d.intensity_high_bpm, d.load_kg, d.dose_sets, d.reps,
+                                 s.first_name || '' '' || s.last_name AS approved_by
+                          FROM %I.doses d LEFT JOIN public.staff s ON s.staff_id = d.approved_by_staff_id
+                          WHERE $1 OR d.dose_status = ''active'') t', sch)
+        INTO res USING coalesce(p_history, false);
+    RETURN res;
+END;
+$fn$;
+
+
+CREATE OR REPLACE FUNCTION public.set_dose(p_participant_id TEXT, p_dose JSONB)
+RETURNS TEXT
+LANGUAGE plpgsql
+AS $fn$
+DECLARE
+    sch   TEXT;
+    t     TEXT := NULLIF(trim(p_dose ->> 'doses_type'), '');
+    cat   TEXT := NULLIF(trim(p_dose ->> 'category'), '');
+    ex    TEXT := NULLIF(trim(p_dose ->> 'exercise'), '');
+    old   RECORD;
+    found_old BOOLEAN;
+    ver   INTEGER;
+    newid TEXT;
+    cname TEXT;
+    v_dur NUMERIC; v_lo INTEGER; v_hi INTEGER; v_load NUMERIC; v_sets INTEGER; v_reps INTEGER;
+BEGIN
+    SELECT schema_name INTO sch FROM public.participants WHERE participant_id = p_participant_id;
+    IF sch IS NULL THEN
+        RETURN 'error: participant ' || coalesce(p_participant_id, '') || ' does not exist';
+    END IF;
+    IF t IS NULL OR t NOT IN ('aerobic', 'resistance', 'mobility', 'stretches') THEN
+        RETURN 'error: doses_type must be aerobic, resistance, mobility or stretches';
+    END IF;
+    IF ex IS NULL AND t <> 'aerobic' THEN
+        RETURN 'error: exercise is required';
+    END IF;
+
+    EXECUTE format('SELECT dose_id, dose_version, duration_min, intensity_low_bpm, intensity_high_bpm,
+                           load_kg, dose_sets, reps
+                    FROM %I.doses
+                    WHERE dose_status = ''active'' AND doses_type = $1
+                      AND coalesce(category, '''') = coalesce($2, '''')
+                      AND coalesce(exercise, '''') = coalesce($3, '''')', sch)
+        INTO old USING t, cat, ex;
+    found_old := old.dose_id IS NOT NULL;      -- (EXECUTE does not set FOUND)
+
+    -- values: what was passed, otherwise copied from the old version
+    v_dur  := CASE WHEN p_dose ? 'duration_min'       THEN NULLIF(p_dose ->> 'duration_min', '')::NUMERIC   WHEN found_old THEN old.duration_min END;
+    v_lo   := CASE WHEN p_dose ? 'intensity_low_bpm'  THEN NULLIF(p_dose ->> 'intensity_low_bpm', '')::INTEGER  WHEN found_old THEN old.intensity_low_bpm END;
+    v_hi   := CASE WHEN p_dose ? 'intensity_high_bpm' THEN NULLIF(p_dose ->> 'intensity_high_bpm', '')::INTEGER WHEN found_old THEN old.intensity_high_bpm END;
+    v_load := CASE WHEN p_dose ? 'load_kg'            THEN NULLIF(p_dose ->> 'load_kg', '')::NUMERIC        WHEN found_old THEN old.load_kg END;
+    v_sets := CASE WHEN p_dose ? 'dose_sets'          THEN NULLIF(p_dose ->> 'dose_sets', '')::INTEGER      WHEN found_old THEN old.dose_sets END;
+    v_reps := CASE WHEN p_dose ? 'reps'               THEN NULLIF(p_dose ->> 'reps', '')::INTEGER           WHEN found_old THEN old.reps END;
+
+    EXECUTE format('SELECT coalesce(max(dose_version), 0) + 1 FROM %I.doses
+                    WHERE doses_type = $1 AND coalesce(category, '''') = coalesce($2, '''')
+                      AND coalesce(exercise, '''') = coalesce($3, '''')', sch)
+        INTO ver USING t, cat, ex;
+
+    IF found_old THEN
+        newid := regexp_replace(old.dose_id, '-v[0-9]+$', '') || '-v' || ver;
+        EXECUTE format('UPDATE %I.doses SET dose_status = ''superseded'' WHERE dose_id = $1', sch) USING old.dose_id;
+    ELSE
+        newid := p_participant_id || '-' || upper(left(t, 3)) || '-' || nextval('public.dose_id_seq');
+    END IF;
+
+    EXECUTE format('INSERT INTO %I.doses (dose_id, doses_type, category, exercise, dose_version, dose_status,
+                                          created_date, approved_by_staff_id, duration_min, intensity_low_bpm,
+                                          intensity_high_bpm, load_kg, dose_sets, reps)
+                    VALUES ($1, $2, $3, $4, $5, ''active'', CURRENT_DATE, $6, $7, $8, $9, $10, $11, $12)', sch)
+        USING newid, t, cat, ex, ver, NULLIF(p_dose ->> 'approved_by_staff_id', '')::INTEGER,
+              v_dur, v_lo, v_hi, v_load, v_sets, v_reps;
+
+    RETURN CASE WHEN found_old THEN 'updated (version ' || ver || ')' ELSE 'created' END;
+
+EXCEPTION
+    WHEN check_violation THEN
+        GET STACKED DIAGNOSTICS cname = CONSTRAINT_NAME;
+        RETURN 'error: ' || CASE cname
+            WHEN 'doses_intensity_order'        THEN 'the low heart rate cannot be higher than the high heart rate'
+            WHEN 'doses_duration_min_check'     THEN 'duration must be more than 0 minutes'
+            WHEN 'doses_intensity_low_bpm_check'  THEN 'low heart rate must be more than 0'
+            WHEN 'doses_intensity_high_bpm_check' THEN 'high heart rate must be more than 0'
+            ELSE 'a value is outside its allowed range (' || coalesce(cname, SQLERRM) || ')'
+        END;
+    WHEN unique_violation THEN
+        GET STACKED DIAGNOSTICS cname = CONSTRAINT_NAME;
+        RETURN 'error: ' || CASE cname
+            WHEN 'doses_one_active'   THEN 'this patient already has an active dose for that exercise'
+            WHEN 'doses_version_uniq' THEN 'that version of this dose already exists'
+            ELSE 'that dose id is already used (' || coalesce(cname, SQLERRM) || ')'
+        END;
+    WHEN foreign_key_violation THEN
+        RETURN 'error: approved_by_staff_id is not an existing staff member';
+    WHEN invalid_text_representation OR numeric_value_out_of_range THEN
+        RETURN 'error: a value has the wrong format (' || SQLERRM || ')';
+    WHEN OTHERS THEN
+        RETURN 'error: ' || SQLERRM;
+END;
+$fn$;
+
+
+-- =====================================================================
+-- Approve or reject a rule suggestion, and APPLY it when approved.
+--
+--     SELECT public.decide_suggestion('P001', 12, 'approved', 3);   -- staff_id 3 approves
+--
+-- Approved suggestions that propose a change really change the prescription, using set_dose
+-- (the old dose is kept as 'superseded'): intensity / duration / load changes, and exercise
+-- swaps from the new-exercises rule. Safety, request and missed-session flags change nothing.
+-- All or nothing: if the change cannot be applied, the suggestion stays pending.
+-- Returns 'rejected', 'approved', 'approved (prescription updated)' or 'error: <message>'.
+-- =====================================================================
+CREATE OR REPLACE FUNCTION public.decide_suggestion(
+    p_participant_id TEXT, p_suggestion_id INTEGER, p_decision TEXT, p_staff_id INTEGER DEFAULT NULL)
+RETURNS TEXT
+LANGUAGE plpgsql
+AS $fn$
+DECLARE
+    sch     TEXT;
+    stat    TEXT;
+    target  TEXT;
+    change  JSONB;
+    dose    RECORD;
+    base    JSONB;
+    k       TEXT;
+    v       JSONB;
+    swap    JSONB;
+    res     TEXT;
+    applied BOOLEAN := false;
+BEGIN
+    SELECT schema_name INTO sch FROM public.participants WHERE participant_id = p_participant_id;
+    IF sch IS NULL THEN
+        RETURN 'error: participant ' || coalesce(p_participant_id, '') || ' does not exist';
+    END IF;
+    IF p_decision IS NULL OR p_decision NOT IN ('approved', 'rejected') THEN
+        RETURN 'error: decision must be approved or rejected';
+    END IF;
+
+    EXECUTE format('SELECT status, target_dose_id, proposed_change FROM %I.suggestions
+                    WHERE suggestion_id = $1 FOR UPDATE', sch)
+        INTO stat, target, change USING p_suggestion_id;
+    IF stat IS NULL THEN                         -- (EXECUTE does not set FOUND)
+        RETURN 'error: suggestion ' || coalesce(p_suggestion_id::TEXT, '') || ' not found';
+    END IF;
+    IF stat <> 'pending' THEN
+        RETURN 'error: this suggestion was already ' || stat;
+    END IF;
+
+    IF p_decision = 'approved' AND change IS NOT NULL AND jsonb_typeof(change) = 'object' THEN
+        IF change ? 'swaps' THEN
+            FOR swap IN SELECT value FROM jsonb_array_elements(change -> 'swaps') LOOP
+                EXECUTE format('SELECT doses_type, category, dose_sets, reps FROM %I.doses
+                                WHERE dose_id = $1 AND dose_status = ''active''', sch)
+                    INTO dose USING swap ->> 'dose_id';
+                IF dose.doses_type IS NULL THEN
+                    RAISE EXCEPTION '%', 'the dose ' || (swap ->> 'dose_id') || ' has changed since this suggestion was made; reject it and run the rules again' USING ERRCODE = 'ZZ003';
+                END IF;
+                EXECUTE format('UPDATE %I.doses SET dose_status = ''superseded'' WHERE dose_id = $1', sch)
+                    USING swap ->> 'dose_id';
+                res := public.set_dose(p_participant_id, jsonb_build_object(
+                           'doses_type', dose.doses_type, 'category', dose.category,
+                           'exercise', swap ->> 'to_exercise', 'load_kg', swap -> 'to_load_kg',
+                           'dose_sets', dose.dose_sets, 'reps', dose.reps,
+                           'approved_by_staff_id', p_staff_id));
+                IF res LIKE 'error:%' THEN
+                    RAISE EXCEPTION '%', substr(res, 8) USING ERRCODE = 'ZZ003';
+                END IF;
+                applied := true;
+            END LOOP;
+        ELSIF target IS NOT NULL THEN
+            EXECUTE format('SELECT doses_type, category, exercise FROM %I.doses
+                            WHERE dose_id = $1 AND dose_status = ''active''', sch)
+                INTO dose USING target;
+            IF dose.doses_type IS NULL THEN
+                RAISE EXCEPTION '%', 'the dose ' || target || ' has changed since this suggestion was made; reject it and run the rules again' USING ERRCODE = 'ZZ003';
+            END IF;
+            base := jsonb_build_object('doses_type', dose.doses_type, 'category', dose.category,
+                                       'exercise', dose.exercise, 'approved_by_staff_id', p_staff_id);
+            FOR k, v IN SELECT key, value FROM jsonb_each(change) LOOP
+                IF jsonb_typeof(v) = 'object' AND v ? 'to' THEN
+                    base := base || jsonb_build_object(k, v -> 'to');
+                END IF;
+            END LOOP;
+            res := public.set_dose(p_participant_id, base);
+            IF res LIKE 'error:%' THEN
+                RAISE EXCEPTION '%', substr(res, 8) USING ERRCODE = 'ZZ003';
+            END IF;
+            applied := true;
+        END IF;
+    END IF;
+
+    EXECUTE format('UPDATE %I.suggestions SET status = $1, decided_by_staff_id = $2, decided_at = now()
+                    WHERE suggestion_id = $3', sch)
+        USING p_decision, p_staff_id, p_suggestion_id;
+
+    RETURN CASE WHEN applied THEN 'approved (prescription updated)' ELSE p_decision END;
+
+EXCEPTION
+    WHEN SQLSTATE 'ZZ003' THEN
+        RETURN 'error: ' || SQLERRM;
+    WHEN foreign_key_violation THEN
+        RETURN 'error: the staff member does not exist';
+    WHEN OTHERS THEN
+        RETURN 'error: ' || SQLERRM;
+END;
+$fn$;

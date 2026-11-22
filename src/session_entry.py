@@ -70,3 +70,57 @@ def get_appointments(participant_id):
     rows = _run("SELECT public.list_appointments(:pid)", pid=participant_id)
     db.session.rollback()
     return json.loads(rows) if isinstance(rows, str) else rows
+
+def add_staff_member(row):
+    """Returns 'inserted' or 'error: <message>'."""
+    result = _run("SELECT public.add_staff(CAST(:row AS jsonb))", row=json.dumps(row or {}))
+    if result == "inserted":
+        db.session.commit()
+    else:
+        db.session.rollback()
+    return result
+
+
+def get_staff(active_only=False):
+    rows = _run("SELECT public.list_staff(:a)", a=bool(active_only))
+    db.session.rollback()
+    return json.loads(rows) if isinstance(rows, str) else rows
+
+
+def change_staff_active(staff_id, active):
+    result = _run("SELECT public.set_staff_active(:i, :a)", i=staff_id, a=bool(active))
+    if result == "updated":
+        db.session.commit()
+    else:
+        db.session.rollback()
+    return result
+
+
+def get_doses(participant_id, history=False):
+    """Active doses (or all versions with history=True); None if the participant does not exist."""
+    rows = _run("SELECT public.list_doses(:pid, :h)", pid=participant_id, h=bool(history))
+    db.session.rollback()
+    return json.loads(rows) if isinstance(rows, str) else rows
+
+
+def save_dose(participant_id, dose):
+    """Returns 'created', 'updated (version N)' or 'error: <message>'."""
+    result = _run("SELECT public.set_dose(:pid, CAST(:d AS jsonb))",
+                  pid=participant_id, d=json.dumps(dose or {}))
+    if result.startswith("error:"):
+        db.session.rollback()
+    else:
+        db.session.commit()
+    return result
+
+
+def decide_suggestion(participant_id, suggestion_id, decision, staff_id=None):
+    """Approve or reject a suggestion; approving applies it to the prescription.
+    Returns 'rejected', 'approved', 'approved (prescription updated)' or 'error: <message>'."""
+    result = _run("SELECT public.decide_suggestion(:pid, :sid, :dec, :staff)",
+                  pid=participant_id, sid=suggestion_id, dec=decision, staff=staff_id)
+    if result.startswith("error:"):
+        db.session.rollback()
+    else:
+        db.session.commit()
+    return result
