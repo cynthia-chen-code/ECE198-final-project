@@ -58,4 +58,4 @@ echo "Flask:     http://127.0.0.1:5001"
 echo "Streamlit: http://localhost:8501"
 wait
 
-#run pio device monitor -d sensor -b 115200 in new terminal
+#Both: pio device monitor -d sensor -b 115200 in new terminal

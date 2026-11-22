@@ -1,3 +1,5 @@
+REM CHECK start.sh for additional commands
+
 @echo off
 setlocal
 cd /d "%~dp0"
