@@ -1,6 +1,5 @@
 """
-CSV importer for CCCARE. The real work happens in the database function public.import_row
-(database/import_functions.sql); this file only reads CSV files and calls it once per row.
+CSV importer.
 
 CSV format (UTF-8, first row = column names, one file per table, participant_id in every file):
     participants.csv  participant_id, first_name, last_name, date_of_birth, phone, email, street,
@@ -11,13 +10,12 @@ CSV format (UTF-8, first row = column names, one file per table, participant_id 
     sessions.csv      participant_id, session_date, equipment, minutes_done, prescribed_min, avg_hr, peak_hr,
                       min_in_zone, min_below_zone, min_above_zone, effort, pain, pain_location, participant_request
     resistance.csv    participant_id, session_date, category, exercise, set_num, reps_completed, load_kg, form_ok
-Dates are YYYY-MM-DD, appointment times are YYYY-MM-DD HH:MM:SS. Empty cells are fine.
+Dates are YYYY-MM-DD, appointment times are YYYY-MM-DD HH:MM:SS
 
 Usage from a script:   python csv_import.py path/to/csv_folder
 Usage from Flask:      result = import_csv("sessions", uploaded_file_text_stream)
 
-Safe to run twice: rows that already exist are skipped. A bad row is reported with its row number
-and the reason, and does not stop the rest of the file.
+Rows that already exist are skipped. A bad row is reported with its row number and the reason, and does not stop the rest of the file.
 """
 import csv
 import json

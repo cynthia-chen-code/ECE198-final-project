@@ -1,6 +1,7 @@
-"""Saves one session (plus its resistance sets) that staff typed into the app.
+"""
+Saves one session (plus its resistance sets) that staff typed into the app.
 
-The real work, and all the checking, happens in the database function public.add_session
+All the checking, happens in the database function public.add_session
 (database/import_functions.sql). It is all-or-nothing: if the session or any set is
 rejected, nothing is saved. This file only calls it and commits or rolls back.
 """

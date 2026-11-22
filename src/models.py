@@ -2,7 +2,6 @@ import os
 import re
 from contextlib import contextmanager
 from datetime import date, datetime
-
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import text

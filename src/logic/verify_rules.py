@@ -1,8 +1,7 @@
 """
-what it checks: 
-  1. exactly ONE pending suggestion each for P001-P008, from the expected rule
-  2. NOTHING for P009-P018 (any other participant should have zero)
-  3. running run_rules_v2 TWICE creates no duplicates (counts don't change)
+  1. ONE pending suggestion each for P001-P008, from the expected rule
+  2. NOTHING for P009-P018
+  3. running run_rules_v2 TWICE creates no duplicates
 
 """
 

@@ -1,6 +1,4 @@
-"""Flask API for CCCare. ONE app and ONE db, both defined in models.py."""
 import io
-import requests
 
 from datetime import datetime
 
