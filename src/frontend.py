@@ -1,3 +1,4 @@
+from datetime import date
 import pandas as pd
 import requests as rq
 import streamlit as st
@@ -20,7 +21,7 @@ except rq.exceptions.RequestException as e:
     st.stop()
 
 st.title("CCCare")
-tab_people, tab_sugg, tab_import = st.tabs(["Participants", "Suggestions", "Import CSV"])
+tab_people, tab_sugg, tab_add, tab_import = st.tabs( ["Participants", "Suggestions", "Add session", "Import CSV"])
 
 # ---------------------------------------------------------------- Participants
 with tab_people:
@@ -116,6 +117,82 @@ with tab_sugg:
                     else:
                         st.error(f"Failed: {d.status_code}")
 
+# ------------------------------------------------------------------ Add session
+with tab_add:
+    if not participants:
+        st.info("No participants yet.")
+    else:
+        by_id_add = {p["participant_id"]: p for p in participants}
+        with st.form("add_session_form", clear_on_submit=False):
+            pid_add = st.selectbox(
+                "Participant", list(by_id_add),
+                format_func=lambda i: f"{by_id_add[i]['full_name']} ({i})")
+            c1, c2, c3 = st.columns(3)
+            session_date = c1.date_input("Session date", max_value=date.today())
+            equipment = c2.text_input("Equipment (e.g. NuStep)")
+            minutes_done = c3.number_input("Minutes done", min_value=0.0, step=1.0)
+
+            c1, c2, c3 = st.columns(3)
+            prescribed_min = c1.number_input("Minutes prescribed", min_value=0.0, step=1.0)
+            avg_hr = c2.number_input("Average heart rate", min_value=0, step=1)
+            peak_hr = c3.number_input("Peak heart rate", min_value=0, step=1)
+
+            c1, c2, c3 = st.columns(3)
+            min_in_zone = c1.number_input("Minutes in zone", min_value=0.0, step=1.0)
+            min_below = c2.number_input("Minutes below zone", min_value=0.0, step=1.0)
+            min_above = c3.number_input("Minutes above zone", min_value=0.0, step=1.0)
+
+            c1, c2 = st.columns(2)
+            effort = c1.slider("Effort (1 = very easy, 10 = maximal)", 1, 10, 5)
+            pain = c2.slider("Pain (0 = none, 10 = worst)", 0, 10, 0)
+            pain_location = st.text_input("Pain location (if any)")
+            request_text = st.text_area("Anything the participant asked for?")
+
+            st.markdown("**Resistance sets** (leave empty if none)")
+            sets_df = st.data_editor(
+                pd.DataFrame({"category": pd.Series(dtype="str"),
+                              "exercise": pd.Series(dtype="str"),
+                              "set_num": pd.Series(dtype="Int64"),
+                              "reps_completed": pd.Series(dtype="Int64"),
+                              "load_kg": pd.Series(dtype="float"),
+                              "form_ok": pd.Series(dtype="Int64")}),
+                num_rows="dynamic", hide_index=True, width="stretch",
+                column_config={"form_ok": st.column_config.SelectboxColumn(
+                    "form_ok (1 = good, 0 = poor)", options=[0, 1])},
+                key="sets_editor")
+            submitted = st.form_submit_button("Save session")
+
+        if submitted:
+            session = {
+                "session_date": str(session_date),
+                "equipment": equipment or None,
+                "minutes_done": minutes_done,
+                "prescribed_min": prescribed_min or None,
+                "avg_hr": avg_hr or None,
+                "peak_hr": peak_hr or None,
+                "min_in_zone": min_in_zone,
+                "min_below_zone": min_below,
+                "min_above_zone": min_above,
+                "effort": effort,
+                "pain": pain,
+                "pain_location": pain_location or None,
+                "participant_request": request_text or None,
+            }
+            sets = [{k: (None if pd.isna(v) else (int(v) if k in ("set_num", "reps_completed", "form_ok") else v))
+                     for k, v in row.items()}
+                    for row in sets_df.to_dict("records")
+                    if row.get("exercise")]
+            r = rq.post(f"{API_URL}/api/participants/{pid_add}/sessions",
+                        json={"session": session, "sets": sets}, timeout=30)
+            if r.ok:
+                st.success("Session saved. Go to the Participants tab to see it.")
+            else:
+                try:
+                    msg = r.json().get("error", f"Save failed: {r.status_code}")
+                except ValueError:
+                    msg = f"Save failed: HTTP {r.status_code} - {r.text[:300]}"
+                st.error(msg)
+                
 # ---------------------------------------------------------------------- Import
 with tab_import:
     st.caption("Import in this order: participants, doses, appointments, sessions, resistance.")

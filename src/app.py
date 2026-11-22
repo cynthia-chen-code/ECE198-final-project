@@ -10,6 +10,7 @@ from models import (app, db, Suggestion, patient_schema, list_patients,
                     active_doses, recent_sessions, upcoming_appointments,
                     pending_suggestions)
 from csv_import import import_csv, IMPORT_ORDER
+from session_entry import add_session
 from logic.run_rules import run_rules_for_all_patients, as_of_date
 
 
@@ -135,6 +136,17 @@ def api_import(kind):
         db.session.rollback()
         return jsonify(error=f"Import failed: {e}"), 500
 
+@app.post("/api/participants/<participant_id>/sessions")
+def api_add_session(participant_id):
+    """Body: {"session": {session_date, equipment, minutes_done, ...}, "sets": [{exercise, ...}, ...]}"""
+    body = request.get_json(silent=True) or {}
+    result = add_session(participant_id, body.get("session") or {}, body.get("sets") or [])
+    if result != "inserted":
+        return jsonify(error=result.removeprefix("error: ")), 400
+    return jsonify(ok=True), 201
+
 if __name__ == "__main__":
     app.run(debug=True, port=5001)
+
+
 

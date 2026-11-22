@@ -50,20 +50,33 @@ OTHER_MEDS = [("atorvastatin", "20 mg"), ("ramipril", "5 mg"), ("metformin", "50
 LIMITS = [None, None, "left knee pain on stairs", None, "limited shoulder range, right",
           None, "lower back stiffness", None, None, "balance: uses a cane", None, None,
           "reduced hip mobility", None, None, "avoid overhead lifting", None, None]
-EQUIP = ["treadmill", "recumbent bike", "seated stepper", "NuStep"]
+EQUIP = ["treadmill", "recumbent bike", "elliptical"]
 STAFF = [("Jordan", "Lee", "kinesiologist"), ("Riley", "Chen", "physiotherapist"),
          ("Morgan", "Patel", "clinical exercise physiologist"), ("Taylor", "Singh", "kinesiologist")]
 
 # (category, exercise) for the six active resistance doses; A day = first 3, B day = last 3
-RES = [("Push", "Chest Press"), ("Pull", "Seated Row"), ("Legs", "Leg Press"), ("Core", "Plank")]
-MOBILITY = ["Hip Circles", "Cat-Cow"]
+RES = [("Squat/Lunge", "Goblet Squat"), ("Push", "Chest Press"), ("Hinge", "Glute Bridge"),
+       ("Pull", "Seated Row"), ("Carry", "Farmer's Carry"), ("Core", "Plank")]
+MOBILITY = ["Arm Rainbows", "Standing Hip Opener"]
 STRETCH = ["Hamstring Stretch", "Calf Stretch"]
 
-CATALOG = [("Push", "Chest Press"), ("Push", "Incline Press"), ("Push", "Shoulder Press"),
-           ("Push", "Wall Push-up"), ("Pull", "Seated Row"), ("Pull", "Lat Pulldown"),
-           ("Pull", "Band Pull-apart"), ("Legs", "Leg Press"), ("Legs", "Sit-to-Stand"),
-           ("Legs", "Step-up"), ("Legs", "Leg Curl"), ("Core", "Plank"),
-           ("Core", "Dead Bug"), ("Core", "Bird Dog")]
+CATALOG = [
+    ("Mobility", "Arm Rainbows"), ("Mobility", "Standing Hip Opener"), ("Mobility", "Airplane"),
+    ("Mobility", "Thoracic Spine Rotation"), ("Mobility", "Wall Angels"), ("Mobility", "Scapular Squeezes"),
+    ("Squat/Lunge", "Goblet Squat"), ("Squat/Lunge", "Ball Squat"), ("Squat/Lunge", "Step-up"),
+    ("Squat/Lunge", "Lunge"), ("Squat/Lunge", "Wall Sit"), ("Squat/Lunge", "Box Squat"),
+    ("Push", "Chest Press"), ("Push", "Incline Press"), ("Push", "Shoulder Press"),
+    ("Push", "Wall Push-up"), ("Push", "Chest Fly"),
+    ("Hinge", "Glute Bridge"), ("Hinge", "Romanian Deadlift"), ("Hinge", "Good Morning"),
+    ("Hinge", "Stability Ball Leg Curl"),
+    ("Pull", "Seated Row"), ("Pull", "Lat Pulldown"), ("Pull", "Resistance Band Row"),
+    ("Pull", "Reverse Fly"), ("Pull", "Bicep Curl"),
+    ("Carry", "Farmer's Carry"), ("Carry", "Suitcase Carry"),
+    ("Core", "Plank"), ("Core", "Side Plank"), ("Core", "Bird Dog"), ("Core", "Dead Bug"),
+    ("Core", "Pallof Press"),
+    ("Stretches", "Hamstring Stretch"), ("Stretches", "Calf Stretch"), ("Stretches", "Chest Doorway Stretch"),
+    ("Stretches", "Hip Flexor Stretch"), ("Stretches", "Child's Pose"), ("Stretches", "Cat-Cow"),
+]
 
 
 def q(v):
@@ -164,31 +177,31 @@ for i in range(1, 19):
         doses.append(dict(id=f"{pid}-AER-v2", type="aerobic", cat="Cardio", ex=ex, ver=2,
                           status="active", created=BASE - timedelta(days=7), dur=aer_dur, lo=low, hi=high))
 
-    base_loads = [12.5, 12.5, 25.0, None]   # lighter loads for older adults
+    base_loads = [7.5, 12.5, None, 12.5, 10.0, None]   # kg; None = bodyweight (lighter loads for older adults)
     scale = 0.8 + 0.05 * (i % 5)
     res_dose_ids = []
     for n, (cat, ex) in enumerate(RES):
-        ld = None if cat == "Core" else round(base_loads[n] * scale * 2) / 2
+        ld = None if base_loads[n] is None else round(base_loads[n] * scale * 2) / 2
         if i == 7 and ex == "Seated Row":
             ld = 12.5
         rotated = (n == 0 and i != 8)      # first exercise gets a new version (keeps R-8 quiet)
         did = f"{pid}-RES{n + 1}"
         if rotated:
             doses.append(dict(id=did + "-v1", type="resistance", cat=cat, ex=ex, ver=1,
-                              status="superseded", created=BASE - timedelta(days=3), load=ld - 2.5,
-                              sets=3, reps=12))
+                              status="superseded", created=BASE - timedelta(days=3), load=None if ld is None else ld - 2.5,
+                              sets=2, reps=12))
             doses.append(dict(id=did + "-v2", type="resistance", cat=cat, ex=ex, ver=2,
-                              status="active", created=slot_date(i, 3), load=ld, sets=3, reps=12))
+                              status="active", created=slot_date(i, 3), load=ld, sets=2, reps=12))
             res_dose_ids.append(did + "-v2")
         else:
             doses.append(dict(id=did + "-v1", type="resistance", cat=cat, ex=ex, ver=1,
-                              status="active", created=BASE - timedelta(days=3), load=ld, sets=3, reps=12))
+                              status="active", created=BASE - timedelta(days=3), load=ld, sets=2, reps=12))
             res_dose_ids.append(did + "-v1")
     for n, ex in enumerate(MOBILITY):
         doses.append(dict(id=f"{pid}-MOB{n + 1}", type="mobility", cat="Mobility", ex=ex, ver=1,
                           status="active", created=BASE - timedelta(days=3), dur=5, sets=2, reps=10))
     for n, ex in enumerate(STRETCH):
-        doses.append(dict(id=f"{pid}-STR{n + 1}", type="stretches", cat="Stretch", ex=ex, ver=1,
+        doses.append(dict(id=f"{pid}-STR{n + 1}", type="stretches", cat="Stretches", ex=ex, ver=1,
                           status="active", created=BASE - timedelta(days=3), dur=1, sets=2, reps=1))
 
     cols = ("dose_id, doses_type, category, exercise, dose_version, dose_status, created_date, "
@@ -280,16 +293,14 @@ for i in range(1, 19):
         counts["sessions"] += 1
         CSV["sessions"].append([pid, sdate, equip, done, presc, avg_hr, peak, inz, below, above, effort, pain, ploc, req])
 
-        day = ["A", "B"][k % 2]
-        exs = RES[:2] if day == "A" else RES[2:]
-        for cat, ex in exs:
+        for cat, ex in RES:
             d = active_res[ex]
-            nsets = 3
+            nsets = 2
             for s in range(1, nsets + 1):
                 if i == 7 and ex == "Seated Row":
                     reps, form = 20, 1
                 else:
-                    reps = random.choice([8, 10, 10, 12, 12, 14]) if ex != "Plank" else 10
+                    reps = 10 if ex == "Plank" else 4 if ex == "Farmer's Carry" else random.choice([10, 10, 12, 12, 15, 16])
                     form = 1 if random.random() > 0.08 else 0
                 res_rows.append(f"    ({sid}, {q(cat)}, {q(ex)}, {s}, {reps}, {q(d.get('load'))}, {form})")
                 counts["resistance"] += 1

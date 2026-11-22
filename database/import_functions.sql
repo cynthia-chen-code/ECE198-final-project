@@ -131,7 +131,27 @@ EXCEPTION
             WHEN 'resistance_reps_completed_check' THEN 'reps_completed cannot be negative'
             WHEN 'resistance_load_kg_check'     THEN 'load_kg cannot be negative'
             WHEN 'resistance_form_ok_check'     THEN 'form_ok must be 0 or 1'
+            WHEN 'sessions_zone_minutes_chk'    THEN 'minutes in, below and above the zone add up to more than minutes_done'
+            WHEN 'participants_hr_order'        THEN 'max_hr must be higher than resting_hr'
+            WHEN 'doses_intensity_order'        THEN 'intensity_low_bpm cannot be higher than intensity_high_bpm'
+            WHEN 'doses_dose_version_check'     THEN 'dose_version must be 1 or more'
             ELSE 'a value is outside its allowed range (' || coalesce(cname, SQLERRM) || ')'
+        END;
+    WHEN unique_violation THEN
+        GET STACKED DIAGNOSTICS cname = CONSTRAINT_NAME;
+        RETURN 'error: ' || CASE cname
+            WHEN 'sessions_session_date_key' THEN 'this patient already has a session on that date'
+            WHEN 'doses_one_active'          THEN 'this patient already has an active dose for that exercise'
+            WHEN 'doses_version_uniq'        THEN 'that version of this dose already exists'
+            WHEN 'doses_pkey'                THEN 'a dose with that dose_id already exists'
+            WHEN 'participants_pkey'         THEN 'a participant with that ID already exists'
+            ELSE coalesce(SQLERRM, 'duplicate value')
+        END;
+    WHEN foreign_key_violation THEN
+        GET STACKED DIAGNOSTICS cname = CONSTRAINT_NAME;
+        RETURN 'error: ' || CASE cname
+            WHEN 'doses_approved_by_staff_id_fkey' THEN 'approved_by_staff_id is not an existing staff member'
+            ELSE 'a value refers to something that does not exist (' || coalesce(cname, SQLERRM) || ')'
         END;
     WHEN not_null_violation THEN
         GET STACKED DIAGNOSTICS cname = COLUMN_NAME;
@@ -139,6 +159,80 @@ EXCEPTION
     WHEN invalid_text_representation OR invalid_datetime_format OR datetime_field_overflow
          OR numeric_value_out_of_range THEN
         RETURN 'error: a value has the wrong format (' || SQLERRM || ')';
+    WHEN OTHERS THEN
+        RETURN 'error: ' || SQLERRM;
+END;
+$fn$;
+
+
+-- =====================================================================
+-- Add one session (plus its resistance sets) from the app's data-entry form.
+--
+--     SELECT public.add_session('P001',
+--         '{"session_date": "2026-11-20", "equipment": "NuStep", "minutes_done": 30, "effort": 6, "pain": 0}',
+--         '[{"category": "Push", "exercise": "Chest Press", "set_num": 1, "reps_completed": 12, "load_kg": 12.5, "form_ok": 1}]');
+--
+-- Returns 'inserted' or 'error: <clear message>'. It is all-or-nothing: if the session or ANY
+-- set is rejected, nothing is saved. Set numbers may be left out; they are then counted per
+-- exercise (1, 2, 3...) in the order given. It uses import_row, so it applies the same checks.
+-- =====================================================================
+CREATE OR REPLACE FUNCTION public.add_session(
+    p_participant_id TEXT,
+    p_session        JSONB,
+    p_sets           JSONB DEFAULT '[]'::jsonb
+)
+RETURNS TEXT
+LANGUAGE plpgsql
+AS $fn$
+DECLARE
+    d      TEXT := NULLIF(trim(p_session ->> 'session_date'), '');
+    r      TEXT;
+    s      JSONB;
+    i      INTEGER := 0;
+    ex     TEXT;
+    seen   JSONB := '{}'::jsonb;     -- exercise -> sets counted so far
+    k      INTEGER;
+BEGIN
+    IF d IS NULL THEN
+        RETURN 'error: session_date is required';
+    END IF;
+    IF p_sets IS NOT NULL AND jsonb_typeof(p_sets) <> 'array' THEN
+        RETURN 'error: sets must be a list';
+    END IF;
+
+    BEGIN   -- sub-transaction: leaving it by an exception undoes everything inside
+        r := public.import_row('sessions',
+                 p_session || jsonb_build_object('participant_id', p_participant_id));
+        IF r LIKE 'skipped%' THEN
+            RAISE EXCEPTION '%', 'error: ' || p_participant_id || ' already has a session on ' || d
+                USING ERRCODE = 'ZZ002';
+        ELSIF r <> 'inserted' THEN
+            RAISE EXCEPTION '%', r USING ERRCODE = 'ZZ002';
+        END IF;
+
+        FOR s IN SELECT value FROM jsonb_array_elements(coalesce(p_sets, '[]'::jsonb)) LOOP
+            i  := i + 1;
+            ex := coalesce(NULLIF(trim(s ->> 'exercise'), ''), '(no exercise)');
+            IF NULLIF(trim(s ->> 'set_num'), '') IS NULL THEN
+                k := coalesce((seen ->> ex)::INTEGER, 0) + 1;
+                s := s || jsonb_build_object('set_num', k);
+            END IF;
+            seen := seen || jsonb_build_object(ex, coalesce((s ->> 'set_num')::INTEGER, 0));
+            r := public.import_row('resistance',
+                     s || jsonb_build_object('participant_id', p_participant_id, 'session_date', d));
+            IF r <> 'inserted' THEN
+                RAISE EXCEPTION '%', 'error: set ' || i || ' (' || ex || '): '
+                                     || regexp_replace(r, '^(error|skipped): ?', '')
+                    USING ERRCODE = 'ZZ002';
+            END IF;
+        END LOOP;
+    EXCEPTION
+        WHEN SQLSTATE 'ZZ002' THEN
+            RETURN SQLERRM;
+    END;
+
+    RETURN 'inserted';
+EXCEPTION
     WHEN OTHERS THEN
         RETURN 'error: ' || SQLERRM;
 END;
