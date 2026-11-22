@@ -506,8 +506,13 @@ def r8_new_exercises(patient_sessions, resistance_doses, exercise_catalog):
     if not resistance_doses:                    # no resistance program -> nothing to rotate
         return None
 
-    # The current exercise set started on the date the newest resistance dose was created.
-    current_set_start_date = max(dose.created_date for dose in resistance_doses)
+    # The current exercise set started on the date the newest NEW EXERCISE was prescribed.
+    # A load change makes a new dose version of the SAME exercise (dose_version 2, 3, ...), so it
+    # must not restart the 12-session count; only a first version (dose_version 1) starts an exercise.
+    first_version_dates = [dose.created_date for dose in resistance_doses
+                           if getattr(dose, "dose_version", 1) == 1]
+    current_set_start_date = max(first_version_dates
+                                 or [dose.created_date for dose in resistance_doses])
 
     # Count sessions on or after that date. sum(1 for ...) counts matching items.
     sessions_on_current_set = sum(
