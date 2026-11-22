@@ -26,6 +26,9 @@ FLASK_PID=$!
 streamlit run frontend.py --server.port 8501 --server.headless true &
 STREAMLIT_PID=$!
 
+lsof -ti :5001 | xargs kill 2>/dev/null || true
+lsof -ti :8501 | xargs kill 2>/dev/null || true
+
 # stop both
 trap 'kill $FLASK_PID $STREAMLIT_PID 2>/dev/null' EXIT
 

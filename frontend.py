@@ -1,34 +1,10 @@
-import streamlit as st
-import requests as rq
 import pandas as pd
+import requests as rq
+import streamlit as st
 
 API_URL = "http://127.0.0.1:5001"
 
 st.set_page_config(page_title="CCCare", layout="wide")
-
-import pandas as pd
-import requests
-import streamlit as st
-
-uploaded = st.file_uploader("Import CSV", type=["csv"])
-
-if uploaded is not None:
-    df = pd.read_csv(uploaded)
-    st.write(f"{len(df)} rows found")
-    st.dataframe(df.head(20))  # preview before importing
-
-    if st.button("Import"):
-        uploaded.seek(0)  # reset after pandas read it
-        resp = requests.post(
-            f"{API_URL}/api/import",
-            files={"file": (uploaded.name, uploaded, "text/csv")},
-            # headers=..., cookies=...  <- same auth you use for /api/me
-            timeout=60,
-        )
-        if resp.ok:
-            st.success(f"Imported {resp.json()['imported']} rows")
-        else:
-            st.error(resp.json().get("error", resp.text))
 
 @st.cache_data(ttl=10)
 def load_data():
@@ -38,21 +14,39 @@ def load_data():
     rows = payload["data"] if isinstance(payload, dict) else payload
     return pd.DataFrame(rows)
 
+
 @st.cache_data(ttl=300)
-def load_username():
-    r = rq.get(f"{API_URL}/api/me", timeout=10)
+def load_username(user_id):
+    r = rq.get(f"{API_URL}/api/me", params={"user_id": user_id}, timeout=10)
     r.raise_for_status()
     return r.json()["name"]
 
+# 1. Load users and let the person pick who they are
 try:
-    name = load_username()
     df = load_data()
 except rq.exceptions.RequestException as e:
     st.error(f"Could not reach the Flask API: {e}")
     st.stop()
 
+if df.empty:
+    st.info("No users yet. Add a row in the table below and click Save changes.")
+    name = "Your"
+else:
+    users = df.to_dict("records")
+    choice = st.sidebar.selectbox(
+        "Who are you?", users, format_func=lambda u: u["username"]
+    )
+    try:
+        name = load_username(choice["id"])
+    except rq.exceptions.RequestException as e:
+        st.error(f"Could not load user: {e}")
+        st.stop()
+
 st.title(f"{name}'s Table")
 
+col1, col2 = st.columns(2)
+
+# 2. Editable table
 edited_df = st.data_editor(
     df,
     num_rows="dynamic",
@@ -61,11 +55,12 @@ edited_df = st.data_editor(
     key="editor",
 )
 
-col1, col2 = st.columns(2)
-
 if col1.button("Save changes"):
-    r = rq.post(f"{API_URL}/api/data/bulk",
-                json=edited_df.to_dict("records"), timeout=10)
+    r = rq.post(
+        f"{API_URL}/api/data/bulk",
+        json=edited_df.to_dict("records"),
+        timeout=10,
+    )
     if r.ok:
         st.cache_data.clear()
         st.success("Saved")
@@ -75,3 +70,28 @@ if col1.button("Save changes"):
 if col2.button("Refresh"):
     st.cache_data.clear()
     st.rerun()
+
+# 3. CSV import
+st.divider()
+st.subheader("Import CSV")
+
+uploaded = st.file_uploader("Choose a CSV file", type=["csv"])
+
+if uploaded is not None:
+    preview = pd.read_csv(uploaded)
+    st.write(f"{len(preview)} rows found")
+    st.dataframe(preview.head(20))
+
+    if st.button("Import"):
+        uploaded.seek(0)
+        resp = rq.post(
+            f"{API_URL}/api/import",
+            files={"file": (uploaded.name, uploaded, "text/csv")},
+            timeout=60,
+        )
+        if resp.ok:
+            st.cache_data.clear()
+            st.success(f"Imported {resp.json()['imported']} rows")
+            st.rerun()
+        else:
+            st.error(resp.json().get("error", resp.text))

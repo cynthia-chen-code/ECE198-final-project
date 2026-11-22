@@ -67,7 +67,6 @@ def save_bulk():
             db.session.add(user)
             db.session.flush()  # assigns user.id
         keep_ids.add(user.id)
-
     # rows removed in the editor get deleted
     db.session.execute(db.delete(User).where(User.id.not_in(keep_ids)))
     db.session.commit()
