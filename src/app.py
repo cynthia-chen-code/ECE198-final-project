@@ -10,7 +10,7 @@ from models import (app, db, Suggestion, patient_schema, list_patients,
                     active_doses, recent_sessions, upcoming_appointments,
                     pending_suggestions)
 from csv_import import import_csv, IMPORT_ORDER
-from session_entry import add_session
+from session_entry import add_session, add_participant
 from logic.run_rules import run_rules_for_all_patients, as_of_date
 
 
@@ -144,6 +144,17 @@ def api_add_session(participant_id):
     if result != "inserted":
         return jsonify(error=result.removeprefix("error: ")), 400
     return jsonify(ok=True), 201
+
+
+@app.post("/api/participants")
+def api_add_participant():
+    """Body: {participant_id, first_name, last_name, date_of_birth, phone, email, street,
+    city, province, postal_code, limitations, resting_hr, max_hr}"""
+    body = request.get_json(silent=True) or {}
+    result = add_participant(body)
+    if result != "inserted":
+        return jsonify(error=result.split(": ", 1)[-1]), 400
+    return jsonify(ok=True, participant_id=body.get("participant_id")), 201
 
 if __name__ == "__main__":
     app.run(debug=True, port=5001)
