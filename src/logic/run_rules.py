@@ -12,8 +12,8 @@ from datetime import date, datetime, time, timedelta
 
 from models import (app, db, Appointment, Dose, Session, Suggestion,
                     patient_schema, list_patients)
-import reasons
-import rulemaking
+from . import reasons
+from . import rulemaking
 
 CATALOG_PATH = os.path.join("data", "reference", "exercise_catalog.csv")
 

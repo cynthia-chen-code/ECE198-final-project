@@ -23,8 +23,6 @@ THE DATA EACH RULE RECEIVES (all fetched by run_rules.py)
 
 import csv 
 import math 
-from decimal import Decimal 
-
 
 # =============================================================================
 # THRESHOLDS FROM THE SPEC TABLE

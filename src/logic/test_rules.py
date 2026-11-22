@@ -13,8 +13,8 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal                     # NUMERIC columns arrive as Decimal
 from types import SimpleNamespace as FakeRow
 
-import rulemaking as rules
-import reasons
+from . import rulemaking as rules
+from . import reasons
 
 
 # ================== FAKE DATA ==================

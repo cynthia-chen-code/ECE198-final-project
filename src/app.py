@@ -1,5 +1,7 @@
 """Flask API for CCCare. ONE app and ONE db, both defined in models.py."""
 import io
+import requests
+
 from datetime import datetime
 
 from flask import request, jsonify
@@ -8,10 +10,7 @@ from models import (app, db, Suggestion, patient_schema, list_patients,
                     active_doses, recent_sessions, upcoming_appointments,
                     pending_suggestions)
 from csv_import import import_csv, IMPORT_ORDER
-from run_rules import run_rules_for_all_patients, as_of_date
-import requests
-from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
+from logic.run_rules import run_rules_for_all_patients, as_of_date
 
 
 def num(v):
@@ -135,32 +134,6 @@ def api_import(kind):
     except Exception as e:
         db.session.rollback()
         return jsonify(error=f"Import failed: {e}"), 500
-
-
-session = requests.Session()
-
-# Define a retry strategy
-retry_strategy = Retry(
-    total=5,  # Total number of retries
-    backoff_factor=1,  # Waits 1 second between retries, then 2s, 4s, 8s...
-    status_forcelist=[429, 500, 502, 503, 504],  # Status codes to retry on
-    method_whitelist=["HEAD", "GET", "OPTIONS"]  # Methods to retry
-)
-adapter = HTTPAdapter(max_retries=retry_strategy)
-session.mount("http://", adapter)
-session.mount("https://", adapter)
-
-# Make a request
-try:
-    response = session.get("https://example.com")
-    response.raise_for_status()  # Raise an exception for HTTP errors
-    print(response.content)  # Handle the response
-except requests.exceptions.ConnectionError as e:
-    print(f"Error connecting to the server: {e}")
-except requests.exceptions.HTTPError as e:
-    print(f"HTTP error occurred: {e}")
-except requests.exceptions.RequestException as e:
-    print(f"An error occurred: {e}")
 
 if __name__ == "__main__":
     app.run(debug=True, port=5001)

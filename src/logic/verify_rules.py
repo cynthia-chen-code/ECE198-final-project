@@ -9,8 +9,8 @@ what it checks:
 import sys                                     
 
 from models import app, db, Suggestion, patient_schema, list_patients
-from run_rules import as_of_date                  # your original runner's "pretend today"
-from run_rules import run_rules_for_all_patients as run_all   # the 4.3 runner
+from .run_rules import as_of_date                  # your original runner's "pretend today"
+from .run_rules import run_rules_for_all_patients as run_all   # the 4.3 runner
 
 # the expected and rules that should fire 
 EXPECTED_RULE_BY_PARTICIPANT = {

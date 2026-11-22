@@ -10,8 +10,7 @@ What this file does
      The workload may be too easy. Suggest raising the zone to 116-136 bpm."
 """
 
-import rulemaking
-
+from . import rulemaking
 
 # ---------------------------------------------------------------------------
 # Formatting helpers
