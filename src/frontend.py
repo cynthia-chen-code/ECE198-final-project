@@ -12,6 +12,15 @@ CATEGORIES = list(dict.fromkeys(catalog["category"]))
 EXERCISES = sorted(catalog["exercise"])
 
 st.set_page_config(page_title="CCCare", layout="wide")
+st.markdown(
+    """
+    <style>
+    .appview-container .main .block-container{{
+        padding-top: {padding_top}rem;    }}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 
 def api_get(path, **params):
