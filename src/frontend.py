@@ -83,7 +83,40 @@ with tab_people:
 
         st.markdown("**Recent sessions**")
         if detail["sessions"]:
-            st.dataframe(pd.DataFrame(detail["sessions"]), hide_index=True, width="stretch")
+            sess = pd.DataFrame(detail["sessions"])
+            sess = sess.sort_values("date", ascending=False)
+            last = sess.iloc[0]
+
+            def _num(v):
+                return None if v is None or pd.isna(v) else float(v)
+
+            avg, peak = _num(last.get("avg_hr")), _num(last.get("peak_hr"))
+            above, in_zone = _num(last.get("above_zone")), _num(last.get("in_zone"))
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric("Latest session", str(last.get("date", "-")))
+            m2.metric("Avg HR", "-" if avg is None else round(avg))
+            m3.metric("Peak HR", "-" if peak is None else round(peak))
+            m4.metric("Minutes in zone", "-" if in_zone is None else in_zone)
+
+            over_max = peak is not None and p["max_hr"] and peak > p["max_hr"]
+            if (above or 0) > 0 or over_max:
+                msgs = []
+                if (above or 0) > 0:
+                    msgs.append(f"{above:g} min above the target zone")
+                if over_max:
+                    msgs.append(f"peak HR {peak:g} is over this participant's max of {p['max_hr']}")
+                st.warning("Latest session: " + "; ".join(msgs) + ".")
+            elif in_zone is not None and in_zone > 0:
+                st.success("Latest session reached the target zone.")
+
+            st.dataframe(
+                sess.rename(columns={
+                    "date": "Date", "equipment": "Equipment", "done_min": "Minutes done",
+                    "prescribed_min": "Prescribed min", "avg_hr": "Avg HR", "peak_hr": "Peak HR",
+                    "in_zone": "In zone (min)", "below_zone": "Below zone (min)",
+                    "above_zone": "Above zone (min)", "effort": "Effort", "pain": "Pain",
+                    "pain_location": "Pain location", "request": "Request"}),
+                hide_index=True, width="stretch")
         else:
             st.caption("No sessions yet.")
 

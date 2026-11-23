@@ -51,8 +51,11 @@ def api_participant_detail(participant_id):
                       "intensity_high_bpm": d.intensity_high_bpm,
                       "load_kg": num(d.load_kg), "sets": d.dose_sets, "reps": d.reps}
                      for d in active_doses()]
-            sessions = [{"date": str(s.session_date), "done_min": num(s.minutes_done),
-                         "prescribed_min": num(s.prescribed_min), "in_zone": num(s.min_in_zone),
+            sessions = [{"date": str(s.session_date), "equipment": s.equipment,
+                         "done_min": num(s.minutes_done),
+                         "prescribed_min": num(s.prescribed_min),
+                         "avg_hr": num(s.avg_hr), "peak_hr": s.peak_hr,
+                         "in_zone": num(s.min_in_zone),
                          "below_zone": num(s.min_below_zone), "above_zone": num(s.min_above_zone),
                          "effort": s.effort, "pain": s.pain,
                          "pain_location": s.pain_location, "request": s.participant_request}
